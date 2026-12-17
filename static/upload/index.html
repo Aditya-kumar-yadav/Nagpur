@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upload Messy Stock — PartPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --black: #0a0a0a;
+      --emerald: #059669;
+      --amber: #d97706;
+      --purple: #6d28d9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1200px; margin: 0 auto;
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--black); color: #34d399;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px;
+    }
+    .nav { display: flex; align-items: center; gap: 8px; }
+    .nav a {
+      text-decoration: none; font-size: 13px; font-weight: 500;
+      color: #475569; padding: 7px 12px; border-radius: 8px;
+    }
+    .nav a:hover { background: #f1f5f9; color: var(--text); }
+    .nav a.active { background: var(--black); color: #ffffff; }
+
+    /* Main Container */
+    .wrap { max-width: 820px; margin: 36px auto; padding: 0 20px 64px; }
+
+    .page-title { text-align: center; margin-bottom: 24px; }
+    .page-title h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-title p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+    /* Stepper */
+    .stepper {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .step-pill {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+    }
+    .step-pill.active {
+      background: var(--black); color: #fff; border-color: var(--black);
+    }
+    .step-pill.done {
+      background: #ecfdf5; color: #065f46; border-color: #a7f3d0;
+    }
+
+    /* Solo Card */
+    .solo-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 20px 24px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .card-head-left { display: flex; align-items: center; gap: 12px; }
+    .upload-badge {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: var(--black); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    .card-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .card-body { padding: 24px; }
+
+    /* Mode Switch & Owner Select */
+    .controls-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .seg-tabs {
+      display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 10px;
+    }
+    .seg-btn {
+      border: 0; background: transparent; padding: 7px 14px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; color: #475569; cursor: pointer;
+    }
+    .seg-btn.active { background: #fff; color: var(--black); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    select.owner-select {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 12px; font-weight: 600; background: #fff; color: var(--text);
+      min-width: 240px;
+    }
+
+    /* Dashed Dropzone */
+    .dropzone {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 16px;
+      background: #fafafa;
+      padding: 34px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--black);
+      background: #f1f5f9;
+    }
+    .upload-btn-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid var(--border);
+      padding: 8px 18px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .dropzone-title { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--text); }
+    .dropzone-sub { margin: 0; font-size: 12px; color: var(--muted); }
+
+    /* Textarea for WhatsApp */
+    .wa-box {
+      width: 100%; border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+      background: #fafafa; color: var(--text); resize: vertical;
+    }
+    .wa-box:focus { outline: none; border-color: var(--black); background: #fff; }
+
+    /* Upload Queue List */
+    .queue-section { margin-top: 20px; }
+    .queue-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+    .file-item {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; background: #fff; margin-bottom: 10px;
+    }
+    .file-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .file-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ext-badge {
+      width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0;
+      background: #f1f5f9; border: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #334155;
+    }
+    .ext-badge.img { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .ext-badge.pdf { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .ext-badge.csv { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .file-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-meta { font-size: 11px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+    .status-ok { color: var(--emerald); font-weight: 600; }
+    .status-scan { color: var(--amber); font-weight: 600; }
+    .icon-btn {
+      border: 0; background: transparent; cursor: pointer; padding: 6px; border-radius: 8px; color: #64748b;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: #0f172a; }
+    .progress-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    .progress-track { flex: 1; height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; background: var(--black); border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .progress-pct { font-size: 11px; font-weight: 600; color: var(--text); width: 34px; text-align: right; }
+
+    /* Inline Preview Box */
+    .preview-box {
+      margin-top: 10px; border: 1px solid #e2e8f0; border-radius: 10px;
+      background: #f8fafc; padding: 10px; font-size: 11px; color: #334155;
+    }
+    .preview-box img { max-height: 140px; border-radius: 8px; display: block; object-fit: contain; }
+    .preview-pre { margin: 0; font-family: 'JetBrains Mono', monospace; white-space: pre-wrap; max-height: 95px; overflow: auto; }
+
+    /* Segmented Confidence Meter (Image 4 style) */
+    .score-card {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; background: #fafafa; margin-bottom: 18px;
+    }
+    .score-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .score-big { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .score-big span { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .ticks { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 220px; }
+    .tick { height: 22px; flex: 1; border-radius: 2px; background: #e2e8f0; }
+    .tick.on { background: var(--black); }
+    .sub-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .sub-bar-label { font-size: 11px; font-weight: 600; margin-bottom: 5px; }
+    .sub-track { height: 4px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .sub-fill { height: 100%; background: var(--black); }
+
+    /* Property Mapping (Image 3 style) */
+    .map-grid {
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 18px;
+    }
+    .map-row {
+      display: grid; grid-template-columns: 1fr 24px 1fr; align-items: center; gap: 10px;
+      margin-bottom: 8px; font-size: 12px;
+    }
+    .map-row:last-child { margin-bottom: 0; }
+    .map-pill {
+      border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+      background: #f8fafc; font-weight: 500;
+    }
+    .map-arrow { text-align: center; color: var(--muted); }
+
+    /* Review Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th {
+      background: #f8fafc; padding: 9px 12px; font-size: 10px; font-weight: 700;
+      text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    tr.amber-row { background: #fffbeb; }
+    input.sku-input {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 7px;
+      padding: 5px 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+    }
+    input.qty-input {
+      width: 56px; border: 1px solid #cbd5e1; border-radius: 7px;
+      padding: 5px 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    }
+    .cand-wrap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .cand-btn {
+      border: 1px solid #fcd34d; background: #fff; border-radius: 6px;
+      padding: 2px 7px; font-family: 'JetBrains Mono', monospace; font-size: 10px;
+      font-weight: 600; cursor: pointer;
+    }
+    .cand-btn:hover { background: #fef3c7; }
+    .eq-chip {
+      display: inline-block; background: #eff6ff; color: #1d4ed8; border-radius: 5px;
+      padding: 2px 6px; font-family: 'JetBrains Mono', monospace; font-size: 10px; margin: 1px 2px 1px 0;
+    }
+
+    /* Summary Grid (Image 3 bottom-right) */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;
+    }
+    .stat-box {
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: #fafafa;
+    }
+    .stat-num { font-size: 26px; font-weight: 700; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Footer Buttons (Image 2 Back / Next pills) */
+    .footer-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-top: 22px; padding-top: 18px; border-top: 1px solid #f1f5f9;
+    }
+    .btn-pill-outline {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 10px 26px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-pill-outline:hover { background: #f8fafc; }
+    .btn-pill-black {
+      border: 0; background: var(--black); color: #fff;
+      padding: 10px 28px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-pill-black:hover { background: #262626; }
+    .btn-pill-black:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    /* Dark Squircle Reading/Scanning Overlay (Images 1, 2, 3, 5) */
+    .loader-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(246, 247, 249, 0.78); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    }
+    .squircle-loader {
+      width: 184px; height: 184px; border-radius: 34px;
+      background: #141414; color: #ffffff;
+      box-shadow: 0 24px 48px rgba(10, 10, 10, 0.25);
+      padding: 24px 22px 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .scan-dot-row { position: relative; height: 12px; }
+    .scan-dot {
+      position: absolute; top: 0; left: 0; width: 10px; height: 10px; border-radius: 999px;
+      background: #ffffff; animation: scan-glide 1.5s infinite ease-in-out;
+    }
+    @keyframes scan-glide {
+      0%, 100% { transform: translateX(0); opacity: 1; }
+      50% { transform: translateX(122px); opacity: 0.75; }
+    }
+    .skel-lines { display: flex; flex-direction: column; gap: 9px; }
+    .skel-row { display: flex; gap: 6px; }
+    .skel-seg { height: 6px; border-radius: 999px; background: #333333; }
+    .squircle-foot {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 12px; font-weight: 600; color: #9ca3af;
+    }
+    .ring-spin {
+      width: 14px; height: 14px; border-radius: 999px;
+      border: 1.8px solid #333333; border-top-color: #ffffff;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .dot-track { display: flex; gap: 5px; }
+    .dot-track span {
+      width: 5px; height: 5px; border-radius: 999px; background: #cbd5e1;
+      animation: dot-pulse 1.2s infinite ease-in-out;
+    }
+    .dot-track span:nth-child(2) { animation-delay: 0.2s; }
+    .dot-track span:nth-child(3) { animation-delay: 0.4s; }
+    .dot-track span:nth-child(4) { animation-delay: 0.6s; }
+    @keyframes dot-pulse {
+      0%, 100% { background: #cbd5e1; transform: scale(1); }
+      50% { background: #0a0a0a; transform: scale(1.25); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <div class="brand-icon">P</div>
+        <div>
+          <div style="font-weight:700;font-size:15px;">PartPulse</div>
+          <div style="font-size:11px;color:#64748b;">Nagpur MIDC Spare Network &amp; Live Routing</div>
+        </div>
+      </a>
+      <nav class="nav">
+        <a href="/">Find Nearest Spare</a>
+        <a href="/upload/" class="active">Upload Messy Stock</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-title">
+      <h1>Upload Files &amp; Messy Stock</h1>
+      <p>Drop handwritten register photos, PDFs, Excel/CSV sheets, or WhatsApp text.</p>
+    </div>
+
+    <div class="stepper">
+      <div id="pill-1" class="step-pill active">1. Upload &amp; Scan</div>
+      <div id="pill-2" class="step-pill">2. Map &amp; Confidence</div>
+      <div id="pill-3" class="step-pill">3. Commit to DB</div>
+    </div>
+
+    <!-- SOLO CARD -->
+    <div class="solo-card">
+      <div class="card-head">
+        <div class="card-head-left">
+          <div class="upload-badge">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="card-title">Upload files</h2>
+            <p id="card-sub">Select and upload stock registers, PDFs, spreadsheets, or broken part photos</p>
+          </div>
+        </div>
+        <select id="owner-select" class="owner-select" title="Owner Factory / Shop"></select>
+      </div>
+
+      <div class="card-body">
+        <!-- STEP 1: UPLOAD & SCANNING QUEUE -->
+        <section id="step-1">
+          <div class="controls-row">
+            <div class="seg-tabs">
+              <button type="button" id="tab-file" class="seg-btn active">File / Image / PDF / Excel</button>
+              <button type="button" id="tab-text" class="seg-btn">WhatsApp / Messy Text</button>
+            </div>
+            <span class="mono" style="font-size:11px;color:#64748b;">Docling + Gemini-3-Flash + RapidFuzz</span>
+          </div>
+
+          <div id="file-mode">
+            <div id="dropzone" class="dropzone">
+              <div class="upload-btn-pill">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                Upload
+              </div>
+              <p class="dropzone-title">Choose a file or drag &amp; drop it here</p>
+              <p class="dropzone-sub">Supports PDF, XLSX, CSV, JPG, PNG • Max 500 MB</p>
+              <input id="file-input" type="file" accept=".csv,.xlsx,.xlsm,.pdf,image/*" class="hidden" />
+            </div>
+
+            <div id="queue-section" class="queue-section hidden">
+              <div class="queue-label">Uploads &amp; Scanning</div>
+              <div id="queue-list"></div>
+            </div>
+          </div>
+
+          <div id="text-mode" class="hidden">
+            <textarea id="wa-textarea" rows="5" class="wa-box" placeholder="Paste messy WhatsApp stock text...">need 2 x 6308 bearing and 1x B52 belt
+brg 6205 2rs skf qty 4
+unknown hydraulic gasket 44mm qty 3</textarea>
+          </div>
+
+          <div class="footer-actions">
+            <a href="/" class="btn-pill-outline" style="text-decoration:none;">Back to Map</a>
+            <button type="button" id="btn-step1-next" class="btn-pill-black">Next: Scan &amp; Extract →</button>
+          </div>
+        </section>
+
+        <!-- STEP 2: CONFIDENCE SCORE + FIELD MAPPING + REVIEW TABLE -->
+        <section id="step-2" class="hidden">
+          <div class="score-card">
+            <div class="score-top">
+              <div>
+                <div style="font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;">Extraction Confidence</div>
+                <div class="score-big"><span id="score-val" style="font-size:28px;color:#0f172a;font-weight:700;">0.00</span> <span>of 100</span></div>
+              </div>
+              <div id="ticks" class="ticks"></div>
+            </div>
+            <div class="sub-bars">
+              <div>
+                <div class="sub-bar-label" id="lbl-auto">0% Auto-Verified</div>
+                <div class="sub-track"><div id="bar-auto" class="sub-fill" style="width:0%"></div></div>
+              </div>
+              <div>
+                <div class="sub-bar-label" id="lbl-eq">0% Cross-Brand Linked</div>
+                <div class="sub-track"><div id="bar-eq" class="sub-fill" style="width:0%"></div></div>
+              </div>
+              <div>
+                <div class="sub-bar-label" id="lbl-rev">0 Needs Review</div>
+                <div class="sub-track"><div id="bar-rev" class="sub-fill" style="width:0%;background:#d97706;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-grid">
+            <div style="font-size:12px;font-weight:700;margin-bottom:10px;">Mapped Properties in PartPulse</div>
+            <div class="map-row">
+              <div class="map-pill mono">Raw Input / Ledger Line</div>
+              <div class="map-arrow">→</div>
+              <div class="map-pill mono">canonical_sku + part_code_normalized</div>
+            </div>
+            <div class="map-row">
+              <div class="map-pill mono">Units (pcs / nos / 2 x)</div>
+              <div class="map-arrow">→</div>
+              <div class="map-pill mono">quantity</div>
+            </div>
+            <div class="map-row">
+              <div class="map-pill mono">Compatible Brands</div>
+              <div class="map-arrow">→</div>
+              <div class="map-pill mono">equivalents.group_id</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Raw Text</th>
+                  <th>Canonical SKU (Editable)</th>
+                  <th>Qty</th>
+                  <th>Equivalents</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="review-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="footer-actions">
+            <button type="button" id="btn-step2-back" class="btn-pill-outline">Back</button>
+            <button type="button" id="btn-step2-next" class="btn-pill-black">Next: Review Import →</button>
+          </div>
+        </section>
+
+        <!-- STEP 3: COMMIT SUMMARY -->
+        <section id="step-3" class="hidden">
+          <div class="summary-grid">
+            <div class="stat-box">
+              <div id="sum-total" class="stat-num">0</div>
+              <div class="stat-lbl">Spare parts ready to import</div>
+            </div>
+            <div class="stat-box">
+              <div id="sum-eq" class="stat-num">0</div>
+              <div class="stat-lbl">Cross-brand links attached</div>
+            </div>
+            <div class="stat-box">
+              <div id="sum-rev" class="stat-num">0</div>
+              <div class="stat-lbl">Low-confidence items remaining</div>
+            </div>
+          </div>
+
+          <div id="commit-success" class="hidden" style="border:1px solid #a7f3d0;background:#ecfdf5;color:#065f46;border-radius:14px;padding:16px;font-size:13px;font-weight:600;margin-bottom:16px;">
+            Committed successfully to the searchable database!
+          </div>
+
+          <div class="footer-actions">
+            <button type="button" id="btn-step3-back" class="btn-pill-outline">Back</button>
+            <div style="display:flex;gap:10px;">
+              <a id="btn-go-map" href="/" class="btn-pill-outline hidden" style="text-decoration:none;">Open Live Map →</a>
+              <button type="button" id="btn-commit" class="btn-pill-black">Import Parts</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Dark Squircle Reading/Scanning Screen (Image 1 style) -->
+  <div id="upload-loader" class="loader-backdrop hidden">
+    <div class="squircle-loader">
+      <div class="scan-dot-row"><div class="scan-dot"></div></div>
+      <div class="skel-lines">
+        <div class="skel-row"><div class="skel-seg" style="width:42%;"></div><div class="skel-seg" style="width:26%;"></div><div class="skel-seg" style="width:22%;"></div></div>
+        <div class="skel-row"><div class="skel-seg" style="width:24%;"></div><div class="skel-seg" style="width:48%;"></div><div class="skel-seg" style="width:18%;"></div></div>
+        <div class="skel-row"><div class="skel-seg" style="width:55%;"></div><div class="skel-seg" style="width:28%;"></div></div>
+      </div>
+      <div class="squircle-foot">
+        <div class="ring-spin"></div>
+        <span id="upload-loader-label">Reading</span>
+      </div>
+    </div>
+    <div class="dot-track"><span></span><span></span><span></span><span></span></div>
+  </div>
+
+  <script>
+    let mode = "file"; // "file" | "text"
+    let selectedFile = null;
+    let extractedItems = [];
+    let currentStep = 1;
+
+    const ownerSelect = document.getElementById("owner-select");
+    const tabFile = document.getElementById("tab-file");
+    const tabText = document.getElementById("tab-text");
+    const fileMode = document.getElementById("file-mode");
+    const textMode = document.getElementById("text-mode");
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("file-input");
+    const queueSection = document.getElementById("queue-section");
+    const queueList = document.getElementById("queue-list");
+    const waTextarea = document.getElementById("wa-textarea");
+
+    // Load registered factories/shops
+    fetch("/api/users").then(r => r.json()).then(users => {
+      ownerSelect.innerHTML = users.map(u =>
+        `<option value="${u.id}">${u.factory_name} (${u.node_type})</option>`
+      ).join("");
+    }).catch(() => {});
+
+    function setStep(step) {
+      currentStep = step;
+      [1, 2, 3].forEach(s => {
+        document.getElementById(`step-${s}`).classList.toggle("hidden", s !== step);
+        const pill = document.getElementById(`pill-${s}`);
+        pill.classList.remove("active", "done");
+        if (s < step) pill.classList.add("done");
+        else if (s === step) pill.classList.add("active");
+      });
+    }
+
+    tabFile.onclick = () => {
+      mode = "file";
+      tabFile.classList.add("active"); tabText.classList.remove("active");
+      fileMode.classList.remove("hidden"); textMode.classList.add("hidden");
+    };
+    tabText.onclick = () => {
+      mode = "text";
+      tabText.classList.add("active"); tabFile.classList.remove("active");
+      textMode.classList.remove("hidden"); fileMode.classList.add("hidden");
+    };
+
+    dropzone.onclick = () => fileInput.click();
+    dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add("dragover"); };
+    dropzone.ondragleave = () => dropzone.classList.remove("dragover");
+    dropzone.ondrop = (e) => {
+      e.preventDefault(); dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files?.[0]) handleFileSelected(e.dataTransfer.files[0]);
+    };
+    fileInput.onchange = () => { if (fileInput.files?.[0]) handleFileSelected(fileInput.files[0]); };
+
+    function formatBytes(b) {
+      if (b < 1024) return `${b} B`;
+      if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / 1048576).toFixed(2)} MB`;
+    }
+
+    function handleFileSelected(file) {
+      selectedFile = file;
+      const ext = (file.name.split(".").pop() || "FILE").toUpperCase();
+      const sizeStr = formatBytes(file.size);
+      const badgeCls = ext === "PDF" ? "pdf" : (["PNG","JPG","JPEG","WEBP"].includes(ext) ? "img" : "csv");
+
+      queueSection.classList.remove("hidden");
+      queueList.innerHTML = `
+        <div class="file-item">
+          <div class="file-top">
+            <div class="file-left">
+              <div class="ext-badge ${badgeCls}">${ext.slice(0,4)}</div>
+              <div style="min-width:0;">
+                <div class="file-name">${file.name}</div>
+                <div class="file-meta">
+                  <span id="q-size">0 KB / ${sizeStr}</span>
+                  <span>•</span>
+                  <span id="q-status" class="status-scan">Uploading...</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" id="q-remove" class="icon-btn" title="Remove">✕</button>
+          </div>
+          <div class="progress-row">
+            <div class="progress-track"><div id="q-bar" class="progress-fill" style="width:15%"></div></div>
+            <div id="q-pct" class="progress-pct mono">15%</div>
+          </div>
+          <div id="q-preview" class="preview-box hidden"></div>
+        </div>
+      `;
+
+      document.getElementById("q-remove").onclick = () => {
+        selectedFile = null; fileInput.value = ""; queueSection.classList.add("hidden");
+      };
+
+      // Smooth upload progress animation + preview rendering
+      let pct = 20;
+      const timer = setInterval(() => {
+        pct = Math.min(100, pct + 25);
+        const bar = document.getElementById("q-bar");
+        if (!bar) { clearInterval(timer); return; }
+        bar.style.width = `${pct}%`;
+        document.getElementById("q-pct").textContent = `${pct}%`;
+        if (pct >= 100) {
+          clearInterval(timer);
+          document.getElementById("q-size").textContent = `${sizeStr} / ${sizeStr}`;
+          const st = document.getElementById("q-status");
+          st.textContent = "Ready to Scan";
+          st.className = "status-ok";
+        }
+      }, 90);
+
+      // Render file preview
+      const prev = document.getElementById("q-preview");
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          prev.classList.remove("hidden");
+          prev.innerHTML = `<img src="${ev.target.result}" alt="Uploaded preview" />`;
+        };
+        reader.readAsDataURL(file);
+      } else if (ext === "CSV" || ext === "TXT") {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          prev.classList.remove("hidden");
+          const lines = String(ev.target.result).split(/\r?\n/).slice(0, 5).join("\n");
+          prev.innerHTML = `<pre class="preview-pre">${lines}</pre>`;
+        };
+        reader.readAsText(file);
+      } else {
+        prev.classList.remove("hidden");
+        prev.textContent = `${ext} document staged for Docling / MinerU table & SKU extraction.`;
+      }
+    }
+
+    function showUploadLoader(label = "Reading") {
+      document.getElementById("upload-loader-label").textContent = label;
+      document.getElementById("upload-loader").classList.remove("hidden");
+    }
+    function hideUploadLoader() {
+      document.getElementById("upload-loader").classList.add("hidden");
+    }
+
+    document.getElementById("btn-step1-next").onclick = async () => {
+      const btn = document.getElementById("btn-step1-next");
+      btn.disabled = true;
+      btn.textContent = "Scanning & Extracting...";
+      showUploadLoader("Reading");
+      if (selectedFile && document.getElementById("q-status")) {
+        document.getElementById("q-status").textContent = "Scanning...";
+        document.getElementById("q-status").className = "status-scan";
+      }
+
+      try {
+        const fd = new FormData();
+        if (mode === "file" && selectedFile) {
+          fd.append("file", selectedFile);
+        } else {
+          fd.append("raw_text", waTextarea.value);
+        }
+        const res = await fetch("/api/ingest", { method: "POST", body: fd });
+        const data = await res.json();
+        extractedItems = data.items || [];
+        renderStep2();
+        setStep(2);
+      } finally {
+        hideUploadLoader();
+        btn.disabled = false;
+        btn.textContent = "Next: Scan & Extract →";
+      }
+    };
+
+    function renderStep2() {
+      const total = extractedItems.length || 1;
+      const avgConf = extractedItems.reduce((a, b) => a + b.confidence, 0) / total;
+      const score100 = (avgConf * 100).toFixed(2);
+      document.getElementById("score-val").textContent = score100;
+
+      const ticksEl = document.getElementById("ticks");
+      const totalTicks = 44;
+      const activeTicks = Math.round((avgConf) * totalTicks);
+      ticksEl.innerHTML = Array.from({ length: totalTicks }, (_, i) =>
+        `<div class="tick ${i < activeTicks ? "on" : ""}"></div>`
+      ).join("");
+
+      const autoCount = extractedItems.filter(i => !i.needs_review).length;
+      const eqCount = extractedItems.filter(i => i.equivalents && i.equivalents.length > 0).length;
+      const revCount = extractedItems.length - autoCount;
+
+      const autoPct = Math.round((autoCount / total) * 100);
+      const eqPct = Math.round((eqCount / total) * 100);
+      const revPct = Math.round((revCount / total) * 100);
+
+      document.getElementById("lbl-auto").textContent = `${autoPct}% Auto-Verified`;
+      document.getElementById("bar-auto").style.width = `${autoPct}%`;
+      document.getElementById("lbl-eq").textContent = `${eqPct}% Cross-Brand Linked`;
+      document.getElementById("bar-eq").style.width = `${eqPct}%`;
+      document.getElementById("lbl-rev").textContent = `${revCount} Needs Review`;
+      document.getElementById("bar-rev").style.width = `${revPct}%`;
+
+      const tbody = document.getElementById("review-tbody");
+      tbody.innerHTML = extractedItems.map((item, idx) => `
+        <tr class="${item.needs_review ? "amber-row" : ""}">
+          <td>
+            ${item.needs_review
+              ? `<span style="color:#b45309;font-weight:700;">Review</span>`
+              : `<span style="color:#059669;font-weight:700;">Ready</span>`}
+          </td>
+          <td class="mono" style="color:#475569;">${item.raw_text}</td>
+          <td>
+            <input class="sku-input" data-idx="${idx}" value="${item.canonical_sku}" />
+            ${item.needs_review && item.candidates?.length
+              ? `<div class="cand-wrap">${item.candidates.map(c =>
+                  `<button type="button" class="cand-btn" data-pick="${idx}" data-sku="${c.canonical_sku}" data-brand="${c.brand}" data-specs="${c.specs}" data-score="${c.score}">
+                    ${c.canonical_sku} (${Math.round(c.score * 100)}%)
+                  </button>`
+                ).join("")}</div>`
+              : ""}
+          </td>
+          <td><input type="number" min="1" class="qty-input" data-qty="${idx}" value="${item.quantity}" /></td>
+          <td>${(item.equivalents || []).map(e => `<span class="eq-chip">${e}</span>`).join("")}</td>
+          <td class="mono">${Math.round(item.confidence * 100)}%</td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll("input.sku-input").forEach(inp => {
+        inp.oninput = (e) => {
+          const i = Number(e.target.dataset.idx);
+          extractedItems[i].canonical_sku = e.target.value;
+          extractedItems[i].needs_review = false;
+          extractedItems[i].confidence = 0.98;
+        };
+      });
+      tbody.querySelectorAll("input.qty-input").forEach(inp => {
+        inp.oninput = (e) => {
+          const i = Number(e.target.dataset.qty);
+          extractedItems[i].quantity = Math.max(1, Number(e.target.value) || 1);
+        };
+      });
+      tbody.querySelectorAll("button.cand-btn").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.pick);
+          extractedItems[i].canonical_sku = btn.dataset.sku;
+          extractedItems[i].brand = btn.dataset.brand;
+          extractedItems[i].specs = btn.dataset.specs;
+          extractedItems[i].confidence = Math.max(0.90, Number(btn.dataset.score));
+          extractedItems[i].needs_review = false;
+          renderStep2();
+        };
+      });
+    }
+
+    document.getElementById("btn-step2-back").onclick = () => setStep(1);
+    document.getElementById("btn-step2-next").onclick = () => {
+      document.getElementById("sum-total").textContent = extractedItems.length;
+      document.getElementById("sum-eq").textContent = extractedItems.reduce((a, b) => a + (b.equivalents?.length || 0), 0);
+      document.getElementById("sum-rev").textContent = extractedItems.filter(i => i.needs_review).length;
+      document.getElementById("commit-success").classList.add("hidden");
+      document.getElementById("btn-go-map").classList.add("hidden");
+      setStep(3);
+    };
+
+    document.getElementById("btn-step3-back").onclick = () => setStep(2);
+    document.getElementById("btn-commit").onclick = async () => {
+      const btn = document.getElementById("btn-commit");
+      btn.disabled = true;
+      btn.textContent = "Importing...";
+      try {
+        const res = await fetch("/api/ingest/commit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: ownerSelect.value,
+            items: extractedItems.map(i => ({
+              raw_text: i.raw_text,
+              canonical_sku: i.canonical_sku,
+              part_code_normalized: i.part_code_normalized || "",
+              brand: i.brand,
+              category: i.category,
+              specs: i.specs,
+              quantity: i.quantity,
+              confidence: i.confidence,
+              source_type: i.source_type || "whatsapp_text",
+              extraction_model: i.extraction_model || "rapidfuzz-hybrid",
+              raw_json_payload: i.raw_json_payload || "{}",
+            })),
+          }),
+        });
+        if (res.ok) {
+          document.getElementById("commit-success").classList.remove("hidden");
+          document.getElementById("btn-go-map").classList.remove("hidden");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Import Parts";
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PartPulse — Spare-Part Search, Catalog &amp; Live Traffic Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --bg: #f7f7f8;
+      --sidebar: #fafafa;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --black: #0a0a0a;
+      --emerald: #059669;
+      --amber: #d97706;
+      --blue: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: 'Inter', system-ui, sans-serif; color: var(--text); background: var(--bg); }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* Shell */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Left Linear/ACME Sidebar (Images 1 & 2) */
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 16px 14px;
+      overflow-y: auto;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px 14px; }
+    .brand-logo {
+      width: 30px; height: 30px; border-radius: 8px; background: var(--black); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .brand-sub { font-size: 10px; color: var(--muted); }
+
+    /* Cmd+K Search Box in Sidebar (Images 1 & 2) */
+    .cmd-search {
+      display: flex; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid var(--border); border-radius: 9px;
+      padding: 7px 10px; margin-bottom: 14px;
+    }
+    .cmd-search input {
+      border: 0; outline: 0; width: 100%; font-size: 12px; background: transparent; color: var(--text);
+    }
+    .kbd {
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted);
+      border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; background: #f8fafc;
+    }
+
+    .sb-section {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: #94a3b8; margin: 14px 6px 6px;
+    }
+    .sb-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; border: 0; background: transparent; text-align: left;
+      padding: 7px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
+      color: #334155; cursor: pointer; text-decoration: none;
+    }
+    .sb-btn:hover { background: #efefef; color: var(--black); }
+    .sb-btn.active { background: #eceef2; color: var(--black); font-weight: 600; }
+    .sb-dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; margin-right: 8px; }
+
+    .gps-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px; font-size: 11px; margin-top: 14px;
+    }
+    .gps-box label { display: block; color: var(--muted); font-weight: 600; margin-bottom: 5px; font-size: 10px; text-transform: uppercase; }
+    .gps-select, .gps-input {
+      width: 100%; border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 7px; font-size: 11px; margin-bottom: 5px; background: #fafafa;
+    }
+    .gps-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+
+    /* Main Workspace */
+    .workspace { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+    /* Top Filter & View Switcher Bar (Images 2, 3, 4) */
+    .topbar {
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .search-row { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 260px; max-width: 560px; }
+    .main-search {
+      flex: 1; border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 12px; font-size: 13px; background: #f8fafc;
+    }
+    .main-search:focus { outline: none; border-color: var(--black); background: #fff; }
+    .btn-black {
+      border: 0; background: var(--black); color: #fff; border-radius: 9px;
+      padding: 8px 15px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-black:hover { background: #262626; }
+
+    .view-tabs {
+      display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 9px;
+    }
+    .view-tab {
+      border: 0; background: transparent; padding: 6px 12px; border-radius: 7px;
+      font-size: 12px; font-weight: 600; color: #475569; cursor: pointer;
+    }
+    .view-tab.active { background: #fff; color: var(--black); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* Quick Filter Strip */
+    .filter-strip {
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 8px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      border: 1px solid var(--border); background: #fff; border-radius: 999px;
+      padding: 4px 10px; font-size: 11px; font-weight: 500; color: #334155; cursor: pointer;
+    }
+    .chip:hover { background: #f1f5f9; }
+    .chip.active { background: var(--black); color: #fff; border-color: var(--black); }
+
+    /* VIEW 1: Map + Cards Split */
+    .map-view {
+      display: grid; grid-template-columns: 380px 1fr; flex: 1; overflow: hidden;
+    }
+    .cards-pane {
+      background: #fff; border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .supplier-card {
+      border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+      background: #fff; cursor: pointer; transition: all 0.15s;
+    }
+    .supplier-card:hover { border-color: #94a3b8; }
+    .supplier-card.active { border-color: var(--blue); background: #f8faff; box-shadow: 0 0 0 2px rgba(37,99,235,0.14); }
+    .sc-row { display: flex; gap: 11px; align-items: flex-start; }
+    .part-thumb {
+      width: 52px; height: 52px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .sc-title { font-size: 13px; font-weight: 700; }
+    .sc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .badge.exact { background: #ecfdf5; color: #047857; }
+    .badge.eq { background: #eff6ff; color: #1d4ed8; }
+
+    .sc-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid #f1f5f9; font-size: 11px;
+    }
+    .mini-btn {
+      border: 1px solid var(--border); background: #fff; border-radius: 7px;
+      padding: 4px 9px; font-size: 11px; font-weight: 600; color: var(--text); text-decoration: none; cursor: pointer;
+    }
+    .mini-btn.black { background: var(--black); color: #fff; border-color: var(--black); }
+
+    /* MapLibre Canvas */
+    .map-pane { position: relative; height: 100%; width: 100%; }
+    #map { width: 100%; height: 100%; }
+    .map-style-toggle {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(255,255,255,0.96); border: 1px solid var(--border);
+      border-radius: 9px; padding: 3px; display: flex; gap: 2px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .style-btn { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; color: #475569; }
+    .style-btn.active { background: var(--black); color: #fff; }
+
+    .route-drawer {
+      position: absolute; top: 14px; right: 14px; z-index: 10; width: 280px;
+      background: rgba(255,255,255,0.97); border: 1px solid var(--border); border-radius: 15px;
+      padding: 14px; box-shadow: 0 12px 30px rgba(15,23,42,0.12); font-size: 12px;
+    }
+    .rd-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 8px; margin: 10px 0; }
+    .timeline { border-left: 2px solid #e2e8f0; margin-left: 5px; padding-left: 11px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; }
+    .tl-item { position: relative; }
+    .tl-dot { position: absolute; left: -16px; top: 3px; width: 8px; height: 8px; border-radius: 999px; background: var(--emerald); border: 2px solid #fff; }
+    .rd-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; }
+    .rd-btn { text-align: center; text-decoration: none; border-radius: 8px; padding: 7px; font-size: 11px; font-weight: 600; }
+
+    .map-pill-marker {
+      background: var(--black); color: #fff; border: 2px solid #fff; border-radius: 999px;
+      padding: 4px 9px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28); cursor: pointer;
+    }
+    .map-pill-marker.selected { background: var(--blue); transform: scale(1.1); }
+    .origin-pulse { width: 20px; height: 20px; border-radius: 999px; background: #dc2626; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(220,38,38,0.25); }
+    .legend {
+      position: absolute; bottom: 14px; left: 14px; z-index: 10; background: rgba(255,255,255,0.95);
+      border: 1px solid var(--border); border-radius: 9px; padding: 6px 11px; font-size: 11px;
+      display: flex; gap: 10px; align-items: center;
+    }
+
+    /* VIEW 2: Visual Catalog Grid (Images 4 & 6 Rayon/Products style) */
+    .scroll-view { flex: 1; overflow-y: auto; padding: 22px; }
+    .catalog-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px;
+    }
+    .cat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .cat-img-box {
+      height: 150px; background: #f8fafc; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+    }
+    .cat-title { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+    .cat-desc { font-size: 11px; color: var(--muted); margin: 4px 0 12px; line-height: 1.4; }
+    .spec-rows { border-top: 1px solid #f1f5f9; font-size: 11px; }
+    .spec-row {
+      display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .spec-k { color: var(--muted); font-size: 10px; text-transform: uppercase; font-weight: 600; }
+    .spec-v { font-weight: 600; text-align: right; }
+
+    /* VIEW 3: Schedule Table (Image 5 Rayon FF&E Schedule style) */
+    .schedule-wrap {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow-x: auto;
+    }
+    table.schedule { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    table.schedule th {
+      padding: 11px 14px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      color: var(--muted); border-bottom: 1px solid var(--border); background: #fafafa;
+    }
+    table.schedule td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    table.schedule tr:hover { background: #f8fafc; }
+
+    .hidden { display: none !important; }
+
+    /* Dark Squircle Loading Overlay (Images 1, 2, 3, 5) */
+    .loader-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(247, 247, 248, 0.72); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    }
+    .squircle-loader {
+      width: 176px; height: 176px; border-radius: 32px;
+      background: #141414; color: #ffffff;
+      box-shadow: 0 24px 48px rgba(10, 10, 10, 0.25);
+      padding: 24px 22px 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .scan-dot-row { position: relative; height: 12px; }
+    .scan-dot {
+      position: absolute; top: 0; left: 0; width: 10px; height: 10px; border-radius: 999px;
+      background: #ffffff; animation: scan-glide 1.6s infinite ease-in-out;
+    }
+    @keyframes scan-glide {
+      0%, 100% { transform: translateX(0); opacity: 1; }
+      50% { transform: translateX(116px); opacity: 0.75; }
+    }
+    .skel-lines { display: flex; flex-direction: column; gap: 9px; }
+    .skel-row { display: flex; gap: 6px; }
+    .skel-seg { height: 6px; border-radius: 999px; background: #333333; }
+    .squircle-foot {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 12px; font-weight: 600; color: #9ca3af;
+    }
+    .ring-spin {
+      width: 14px; height: 14px; border-radius: 999px;
+      border: 1.8px solid #333333; border-top-color: #ffffff;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .dot-track { display: flex; gap: 5px; }
+    .dot-track span {
+      width: 5px; height: 5px; border-radius: 999px; background: #cbd5e1;
+      animation: dot-pulse 1.2s infinite ease-in-out;
+    }
+    .dot-track span:nth-child(2) { animation-delay: 0.2s; }
+    .dot-track span:nth-child(3) { animation-delay: 0.4s; }
+    .dot-track span:nth-child(4) { animation-delay: 0.6s; }
+    @keyframes dot-pulse {
+      0%, 100% { background: #cbd5e1; transform: scale(1); }
+      50% { background: #0a0a0a; transform: scale(1.25); }
+    }
+    @media (max-width: 980px) {
+      .app-shell { grid-template-columns: 1fr; height: auto; overflow: auto; }
+      .map-view { grid-template-columns: 1fr; height: auto; }
+      .map-pane { height: 420px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR (Images 1 & 2) -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-logo">P</div>
+          <div>
+            <div class="brand-title">PartPulse</div>
+            <div class="brand-sub">Nagpur MIDC Cluster</div>
+          </div>
+        </div>
+
+        <div class="cmd-search">
+          <svg width="13" height="13" fill="none" stroke="#94a3b8" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="sidebar-search" placeholder="SEARCH" />
+          <span class="kbd">⌘K</span>
+        </div>
+
+        <div class="sb-section">Views</div>
+        <button type="button" class="sb-btn active" data-view="map"><span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:8px;"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>Live Spare Map</span></button>
+        <button type="button" class="sb-btn" data-view="catalog"><span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:8px;"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Visual Part Catalog</span></button>
+        <button type="button" class="sb-btn" data-view="schedule"><span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:8px;"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Spec Schedule Table</span></button>
+        <a href="/upload/" class="sb-btn"><span><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload Messy Stock</span><span>↗</span></a>
+
+        <div class="sb-section">Part Categories</div>
+        <button type="button" class="sb-btn active" data-cat=""><span><span class="sb-dot" style="background:#0a0a0a;"></span>All Parts</span></button>
+        <button type="button" class="sb-btn" data-cat="Bearing"><span><span class="sb-dot" style="background:#2563eb;"></span>Bearings</span></button>
+        <button type="button" class="sb-btn" data-cat="Contactor"><span><span class="sb-dot" style="background:#d97706;"></span>Contactors</span></button>
+        <button type="button" class="sb-btn" data-cat="V-Belt"><span><span class="sb-dot" style="background:#059669;"></span>V-Belts</span></button>
+        <button type="button" class="sb-btn" data-cat="Proximity Sensor"><span><span class="sb-dot" style="background:#7c3aed;"></span>Sensors</span></button>
+
+        <div class="sb-section">Supplier Type</div>
+        <button type="button" class="sb-btn active" data-node="">All Nodes</button>
+        <button type="button" class="sb-btn" data-node="factory">Factories (Stores)</button>
+        <button type="button" class="sb-btn" data-node="dealer">Spare Dealers</button>
+        <button type="button" class="sb-btn" data-node="repair_shop">Repair Shops</button>
+      </div>
+
+      <div class="gps-box">
+        <label>Your Breakdown GPS</label>
+        <select id="preset-loc" class="gps-select">
+          <option value="21.1161,78.9836">MIDC Hingna (Plot W-42)</option>
+          <option value="20.9234,78.9438">MIDC Butibori (Five Star)</option>
+          <option value="21.1458,79.0882">Nagpur Central</option>
+        </select>
+        <div class="gps-coords">
+          <input id="origin-lat" class="gps-input mono" type="number" step="0.0001" value="21.1161" />
+          <input id="origin-lng" class="gps-input mono" type="number" step="0.0001" value="78.9836" />
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <!-- TOPBAR -->
+      <div class="topbar">
+        <form id="search-form" class="search-row">
+          <input id="search-input" class="main-search" placeholder="Search SKU, bearing, belt, sensor (or leave blank to browse)..." />
+          <button type="submit" class="btn-black">Find Nearest</button>
+        </form>
+
+        <div class="view-tabs">
+          <button type="button" class="view-tab active" data-view="map">Map + Cards</button>
+          <button type="button" class="view-tab" data-view="catalog">Visual Catalog</button>
+          <button type="button" class="view-tab" data-view="schedule">Schedule Table</button>
+        </div>
+      </div>
+
+      <!-- QUICK FILTER STRIP -->
+      <div class="filter-strip">
+        <div class="chips">
+          <span style="color:#64748b;font-weight:600;">Quick Search:</span>
+          <button type="button" class="chip" data-q="6205 bearing">6205 bearing</button>
+          <button type="button" class="chip" data-q="32A 240V contactor">32A contactor</button>
+          <button type="button" class="chip" data-q="Fenner B52 V-Belt">B52 V-Belt</button>
+          <button type="button" class="chip" data-q="Omron proximity sensor">Omron sensor</button>
+          <button type="button" class="chip" data-q="6308 bearing">6308 bearing</button>
+          <button type="button" class="chip" id="btn-show-all">Show All Cluster Stock</button>
+        </div>
+        <div id="status-summary" class="mono" style="color:#475569;font-weight:600;">Loading...</div>
+      </div>
+
+      <!-- VIEW 1: MAP + CARDS -->
+      <div id="view-map" class="map-view">
+        <div id="cards-pane" class="cards-pane"></div>
+        <div class="map-pane">
+          <div class="map-style-toggle">
+            <button type="button" id="btn-map-streets" class="style-btn active">Map</button>
+            <button type="button" id="btn-map-sat" class="style-btn">Satellite</button>
+          </div>
+          <div id="map"></div>
+
+          <div id="route-drawer" class="route-drawer" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong id="rd-name" style="font-size:13px;">Supplier</strong>
+              <span id="rd-eta" class="mono" style="background:#0a0a0a;color:#34d399;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">-- min</span>
+            </div>
+            <div class="rd-metrics">
+              <div><div style="font-size:10px;color:#64748b;">ROAD</div><div id="rd-dist" class="mono" style="font-weight:700;">-- km</div></div>
+              <div><div style="font-size:10px;color:#64748b;">SKU</div><div id="rd-sku" class="mono" style="font-weight:700;font-size:11px;">--</div></div>
+            </div>
+            <div class="timeline">
+              <div class="tl-item"><div class="tl-dot"></div><strong>Your Location</strong><div id="tl-origin" class="mono" style="color:#64748b;">--</div></div>
+              <div class="tl-item"><div class="tl-dot" style="background:#d97706;"></div><strong>Live Traffic</strong><div id="tl-provider" style="color:#64748b;">OSRM</div></div>
+              <div class="tl-item"><div class="tl-dot" style="background:#0a0a0a;"></div><strong id="tl-dest">Supplier</strong><div id="tl-addr" style="color:#64748b;">--</div></div>
+            </div>
+            <div class="rd-cta">
+              <a id="rd-call" href="#" class="rd-btn" style="background:#059669;color:#fff;">Call</a>
+              <a id="rd-nav" href="#" target="_blank" class="rd-btn" style="background:#0a0a0a;color:#fff;">Go Maps</a>
+            </div>
+          </div>
+
+          <div class="legend">
+            <span>● <span style="color:#dc2626;">You</span></span>
+            <span>▬ <span style="color:#10b981;">Clear</span></span>
+            <span>▬ <span style="color:#f59e0b;">Moderate</span></span>
+            <span>▬ <span style="color:#ef4444;">Heavy</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: VISUAL PART CATALOG (Images 4 & 6) -->
+      <div id="view-catalog" class="scroll-view hidden">
+        <div id="catalog-grid" class="catalog-grid"></div>
+      </div>
+
+      <!-- VIEW 3: SCHEDULE TABLE (Image 5) -->
+      <div id="view-schedule" class="scroll-view hidden">
+        <div class="schedule-wrap">
+          <table class="schedule">
+            <thead>
+              <tr>
+                <th>Picture</th>
+                <th>Part / Category</th>
+                <th>SKU / Item No</th>
+                <th>Qty</th>
+                <th>Specs</th>
+                <th>Supplier / Node</th>
+                <th>Distance</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dark Squircle Loading Screen (Images 1, 2, 3, 5) -->
+  <div id="app-loader" class="loader-backdrop hidden">
+    <div class="squircle-loader">
+      <div class="scan-dot-row"><div class="scan-dot"></div></div>
+      <div class="skel-lines">
+        <div class="skel-row"><div class="skel-seg" style="width:40%;"></div><div class="skel-seg" style="width:28%;"></div><div class="skel-seg" style="width:22%;"></div></div>
+        <div class="skel-row"><div class="skel-seg" style="width:26%;"></div><div class="skel-seg" style="width:44%;"></div><div class="skel-seg" style="width:20%;"></div></div>
+        <div class="skel-row"><div class="skel-seg" style="width:52%;"></div><div class="skel-seg" style="width:30%;"></div></div>
+      </div>
+      <div class="squircle-foot">
+        <div class="ring-spin"></div>
+        <span id="loader-label">Searching</span>
+      </div>
+    </div>
+    <div class="dot-track"><span></span><span></span><span></span><span></span></div>
+  </div>
+
+  <script>
+    // Technical SVG illustrations for industrial spare parts (Images 4, 5, 6 style)
+    function partSvg(category, size = 42) {
+      const cat = (category || "").toLowerCase();
+      if (cat.includes("bearing")) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.2">
+          <circle cx="32" cy="32" r="24" fill="#e2e8f0"/><circle cx="32" cy="32" r="11" fill="#ffffff"/>
+          <circle cx="32" cy="14" r="3" fill="#0f172a"/><circle cx="32" cy="50" r="3" fill="#0f172a"/>
+          <circle cx="14" cy="32" r="3" fill="#0f172a"/><circle cx="50" cy="32" r="3" fill="#0f172a"/>
+          <circle cx="19" cy="19" r="3" fill="#0f172a"/><circle cx="45" cy="45" r="3" fill="#0f172a"/>
+          <circle cx="45" cy="19" r="3" fill="#0f172a"/><circle cx="19" cy="45" r="3" fill="#0f172a"/>
+        </svg>`;
+      }
+      if (cat.includes("contactor")) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.2">
+          <rect x="14" y="10" width="36" height="44" rx="4" fill="#f1f5f9"/>
+          <rect x="20" y="20" width="24" height="24" rx="2" fill="#cbd5e1"/>
+          <circle cx="22" cy="15" r="2" fill="#0f172a"/><circle cx="32" cy="15" r="2" fill="#0f172a"/><circle cx="42" cy="15" r="2" fill="#0f172a"/>
+          <circle cx="22" cy="49" r="2" fill="#0f172a"/><circle cx="32" cy="49" r="2" fill="#0f172a"/><circle cx="42" cy="49" r="2" fill="#0f172a"/>
+        </svg>`;
+      }
+      if (cat.includes("belt")) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.5">
+          <ellipse cx="32" cy="32" rx="23" ry="14" fill="#334155"/>
+          <ellipse cx="32" cy="32" rx="15" ry="7" fill="#ffffff"/>
+        </svg>`;
+      }
+      if (cat.includes("sensor")) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.2">
+          <rect x="24" y="10" width="16" height="34" rx="3" fill="#cbd5e1"/>
+          <rect x="26" y="8" width="12" height="6" rx="1" fill="#2563eb"/>
+          <line x1="24" y1="20" x2="40" y2="20"/><line x1="24" y1="26" x2="40" y2="26"/><line x1="24" y1="32" x2="40" y2="32"/>
+          <path d="M32 44 v12" stroke-width="3"/>
+        </svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.2">
+        <circle cx="32" cy="32" r="18" fill="#e2e8f0"/><circle cx="32" cy="32" r="7" fill="#fff"/>
+      </svg>`;
+    }
+
+    const STYLES = {
+      streets: { version: 8, sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256 } }, layers: [{ id: "osm", type: "raster", source: "osm" }] },
+      sat: { version: 8, sources: { sat: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256 } }, layers: [{ id: "sat", type: "raster", source: "sat" }] }
+    };
+
+    const map = new maplibregl.Map({ container: "map", style: STYLES.streets, center: [78.9836, 21.1161], zoom: 12 });
+    map.addControl(new maplibregl.NavigationControl(), "bottom-right");
+
+    let activeView = "map";
+    let activeCategory = "";
+    let activeNodeType = "";
+    let currentItems = [];
+    let selectedUserId = null;
+    let markers = [];
+    let originMarker = null;
+    let activePopup = null;
+    let currentRouteGeo = null;
+
+    const searchInput = document.getElementById("search-input");
+    const sidebarSearch = document.getElementById("sidebar-search");
+    const originLatEl = document.getElementById("origin-lat");
+    const originLngEl = document.getElementById("origin-lng");
+
+    // Cmd+K shortcut
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+    sidebarSearch.oninput = () => { searchInput.value = sidebarSearch.value; };
+    sidebarSearch.onkeydown = (e) => { if (e.key === "Enter") loadParts(); };
+
+    function switchView(view) {
+      activeView = view;
+      document.querySelectorAll("[data-view]").forEach(el => el.classList.toggle("active", el.dataset.view === view));
+      document.getElementById("view-map").classList.toggle("hidden", view !== "map");
+      document.getElementById("view-catalog").classList.toggle("hidden", view !== "catalog");
+      document.getElementById("view-schedule").classList.toggle("hidden", view !== "schedule");
+      if (view === "map") setTimeout(() => map.resize(), 50);
+    }
+
+    document.querySelectorAll("[data-view]").forEach(btn => btn.onclick = () => switchView(btn.dataset.view));
+    document.querySelectorAll("[data-cat]").forEach(btn => {
+      btn.onclick = () => {
+        activeCategory = btn.dataset.cat;
+        document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === activeCategory));
+        searchInput.value = "";
+        loadParts();
+      };
+    });
+    document.querySelectorAll("[data-node]").forEach(btn => {
+      btn.onclick = () => {
+        activeNodeType = btn.dataset.node;
+        document.querySelectorAll("[data-node]").forEach(b => b.classList.toggle("active", b.dataset.node === activeNodeType));
+        loadParts();
+      };
+    });
+
+    document.querySelectorAll(".chip[data-q]").forEach(c => {
+      c.onclick = () => { searchInput.value = c.dataset.q; loadParts(); };
+    });
+    document.getElementById("btn-show-all").onclick = () => {
+      searchInput.value = ""; activeCategory = ""; activeNodeType = "";
+      document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === ""));
+      document.querySelectorAll("[data-node]").forEach(b => b.classList.toggle("active", b.dataset.node === ""));
+      loadParts();
+    };
+    document.getElementById("search-form").onsubmit = (e) => { e.preventDefault(); loadParts(); };
+    document.getElementById("preset-loc").onchange = (e) => {
+      const [la, ln] = e.target.value.split(",").map(Number);
+      originLatEl.value = la; originLngEl.value = ln;
+      loadParts();
+    };
+
+    document.getElementById("btn-map-streets").onclick = () => {
+      document.getElementById("btn-map-streets").classList.add("active");
+      document.getElementById("btn-map-sat").classList.remove("active");
+      map.setStyle(STYLES.streets);
+    };
+    document.getElementById("btn-map-sat").onclick = () => {
+      document.getElementById("btn-map-sat").classList.add("active");
+      document.getElementById("btn-map-streets").classList.remove("active");
+      map.setStyle(STYLES.sat);
+    };
+    map.on("style.load", () => { if (currentRouteGeo) drawRouteLayer(currentRouteGeo); });
+
+    function drawRouteLayer(geojson) {
+      currentRouteGeo = geojson;
+      if (!map.isStyleLoaded()) return;
+      if (map.getSource("route-src")) {
+        map.getSource("route-src").setData(geojson);
+      } else {
+        map.addSource("route-src", { type: "geojson", data: geojson });
+        map.addLayer({ id: "route-outline", type: "line", source: "route-src", paint: { "line-color": "#0f172a", "line-width": 8, "line-opacity": 0.2 }, layout: { "line-cap": "round", "line-join": "round" } });
+        map.addLayer({ id: "route-color", type: "line", source: "route-src", paint: { "line-color": ["get", "color"], "line-width": 5 }, layout: { "line-cap": "round", "line-join": "round" } });
+      }
+    }
+
+    function showLoader(label = "Searching") {
+      document.getElementById("loader-label").textContent = label;
+      document.getElementById("app-loader").classList.remove("hidden");
+    }
+    function hideLoader() {
+      document.getElementById("app-loader").classList.add("hidden");
+    }
+
+    async function loadParts() {
+      showLoader("Searching");
+      try {
+      const q = searchInput.value.trim();
+      const oLat = Number(originLatEl.value);
+      const oLng = Number(originLngEl.value);
+
+      if (q) {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&lat=${oLat}&lng=${oLng}`);
+        const data = await res.json();
+        let list = data.results || [];
+        if (activeNodeType) list = list.filter(i => i.node_type === activeNodeType);
+        currentItems = list;
+        document.getElementById("status-summary").textContent = `${list.length} matches • ${data.resolved_sku}`;
+      } else {
+        const res = await fetch(`/api/catalog?lat=${oLat}&lng=${oLng}&category=${encodeURIComponent(activeCategory)}&node_type=${encodeURIComponent(activeNodeType)}`);
+        currentItems = await res.json();
+        document.getElementById("status-summary").textContent = `${currentItems.length} cluster parts available`;
+      }
+
+      renderOriginMarker(oLat, oLng);
+      renderAllViews();
+      if (currentItems.length > 0 && activeView === "map") {
+        await selectSupplier(currentItems[0]);
+      }
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function renderOriginMarker(lat, lng) {
+      if (originMarker) originMarker.remove();
+      const el = document.createElement("div");
+      el.className = "origin-pulse";
+      originMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+    }
+
+    function renderAllViews() {
+      // 1. Cards Pane
+      document.getElementById("cards-pane").innerHTML = currentItems.map((item, idx) => `
+        <div class="supplier-card ${item.user_id === selectedUserId ? "active" : ""}" data-idx="${idx}">
+          <div class="sc-row">
+            <div class="part-thumb">${partSvg(item.category, 36)}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;gap:6px;">
+                <div class="sc-title">#${idx + 1} ${item.factory_name}</div>
+                <span class="badge ${item.is_exact_match ? "exact" : "eq"}">${item.is_exact_match ? "EXACT" : "EQUIV"}</span>
+              </div>
+              <div class="sc-sub">${item.canonical_sku} • ${item.category} • Qty ${item.quantity}</div>
+              <div class="sc-sub">${item.address}</div>
+            </div>
+          </div>
+          <div class="sc-footer">
+            <span class="mono" style="font-weight:700;">${item.straight_km} km away</span>
+            <div style="display:flex;gap:6px;">
+              <a class="mini-btn" href="tel:${item.contact_number}" onclick="event.stopPropagation()">Call</a>
+              <button type="button" class="mini-btn black">Route →</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      document.querySelectorAll("#cards-pane .supplier-card").forEach(el => {
+        el.onclick = () => selectSupplier(currentItems[Number(el.dataset.idx)]);
+      });
+
+      // 2. Map Markers
+      markers.forEach(m => m.remove());
+      markers = [];
+      currentItems.forEach((item, idx) => {
+        const el = document.createElement("div");
+        el.className = `map-pill-marker ${item.user_id === selectedUserId ? "selected" : ""}`;
+        el.textContent = `#${idx + 1} • ${item.straight_km} km`;
+        el.onclick = (e) => { e.stopPropagation(); selectSupplier(item); };
+        markers.push(new maplibregl.Marker({ element: el }).setLngLat([item.lng, item.lat]).addTo(map));
+      });
+
+      // 3. Visual Catalog Grid (Images 4 & 6)
+      document.getElementById("catalog-grid").innerHTML = currentItems.map((item, idx) => `
+        <div class="cat-card">
+          <div>
+            <div class="cat-img-box">${partSvg(item.category, 84)}</div>
+            <div class="cat-title">${item.canonical_sku}</div>
+            <div class="cat-desc">${item.specs}</div>
+          </div>
+          <div>
+            <div class="spec-rows">
+              <div class="spec-row"><span class="spec-k">Brand / Cat</span><span class="spec-v">${item.brand} • ${item.category}</span></div>
+              <div class="spec-row"><span class="spec-k">Supplier</span><span class="spec-v">${item.factory_name}</span></div>
+              <div class="spec-row"><span class="spec-k">Stock Qty</span><span class="spec-v mono">${item.quantity} pcs</span></div>
+              <div class="spec-row"><span class="spec-k">Distance</span><span class="spec-v mono">${item.straight_km} km</span></div>
+            </div>
+            <button type="button" class="btn-black" style="width:100%;margin-top:12px;" data-locate="${idx}">Locate &amp; Route on Map →</button>
+          </div>
+        </div>
+      `).join("");
+      document.querySelectorAll("[data-locate]").forEach(b => {
+        b.onclick = () => { switchView("map"); selectSupplier(currentItems[Number(b.dataset.locate)]); };
+      });
+
+      // 4. Schedule Table (Image 5)
+      document.getElementById("schedule-tbody").innerHTML = currentItems.map((item, idx) => `
+        <tr>
+          <td><div class="part-thumb" style="width:40px;height:40px;">${partSvg(item.category, 28)}</div></td>
+          <td><strong>${item.category}</strong><div style="font-size:11px;color:#64748b;">${item.brand}</div></td>
+          <td class="mono" style="font-weight:700;">${item.canonical_sku}</td>
+          <td class="mono">${item.quantity}</td>
+          <td style="max-width:220px;font-size:11px;color:#475569;">${item.specs}</td>
+          <td><strong>${item.factory_name}</strong><div style="font-size:11px;color:#64748b;">${item.node_type}</div></td>
+          <td class="mono">${item.straight_km} km</td>
+          <td><span class="badge ${item.is_exact_match ? "exact" : "eq"}">${item.is_exact_match ? "EXACT" : "EQUIV"}</span></td>
+          <td><button type="button" class="mini-btn black" data-sched="${idx}">Route</button></td>
+        </tr>
+      `).join("");
+      document.querySelectorAll("[data-sched]").forEach(b => {
+        b.onclick = () => { switchView("map"); selectSupplier(currentItems[Number(b.dataset.sched)]); };
+      });
+    }
+
+    async function selectSupplier(item) {
+      selectedUserId = item.user_id;
+      renderAllViews();
+
+      const oLat = Number(originLatEl.value);
+      const oLng = Number(originLngEl.value);
+      const res = await fetch(`/api/route?o_lat=${oLat}&o_lng=${oLng}&d_lat=${item.lat}&d_lng=${item.lng}`);
+      const route = await res.json();
+
+      drawRouteLayer({
+        type: "FeatureCollection",
+        features: (route.segments || []).map((seg, i) => ({
+          type: "Feature",
+          properties: { id: i, color: seg.color },
+          geometry: { type: "LineString", coordinates: seg.coordinates }
+        }))
+      });
+
+      const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
+      bounds.extend([item.lng, item.lat]);
+      map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 60, right: 310 }, maxZoom: 14 });
+
+      if (activePopup) activePopup.remove();
+      const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
+      activePopup = new maplibregl.Popup({ offset: 18, closeOnClick: false })
+        .setLngLat([item.lng, item.lat])
+        .setHTML(`
+          <div style="font-size:12px;">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+              <div class="part-thumb" style="width:36px;height:36px;">${partSvg(item.category, 24)}</div>
+              <div>
+                <div style="font-weight:700;">${item.factory_name}</div>
+                <div style="font-size:11px;color:#64748b;">${item.canonical_sku} • Qty ${item.quantity}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <a href="tel:${item.contact_number}" style="flex:1;text-align:center;background:#059669;color:#fff;padding:6px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Call</a>
+              <a href="${gmaps}" target="_blank" style="flex:1;text-align:center;background:#0a0a0a;color:#fff;padding:6px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Go Now</a>
+            </div>
+          </div>
+        `)
+        .addTo(map);
+
+      document.getElementById("route-drawer").style.display = "block";
+      document.getElementById("rd-name").textContent = item.factory_name;
+      document.getElementById("rd-eta").textContent = `${route.duration_minutes} min`;
+      document.getElementById("rd-dist").textContent = `${route.distance_km} km`;
+      document.getElementById("rd-sku").textContent = item.canonical_sku;
+      document.getElementById("tl-origin").textContent = `${oLat.toFixed(4)}, ${oLng.toFixed(4)}`;
+      document.getElementById("tl-provider").textContent = `${route.provider.toUpperCase()} • ${route.traffic_summary}`;
+      document.getElementById("tl-dest").textContent = item.factory_name;
+      document.getElementById("tl-addr").textContent = item.address;
+      document.getElementById("rd-call").href = `tel:${item.contact_number}`;
+      document.getElementById("rd-nav").href = gmaps;
+    }
+
+    loadParts();
+  </script>
+</body>
+</html>
