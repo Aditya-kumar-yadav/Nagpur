@@ -72,9 +72,9 @@
 
     /* Hover/Focus Dropdown for Quick Chips */
     .search-dropdown {
-      position: absolute; top: 48px; left: 0; right: 0;
+      position: absolute; top: 48px; left: 0; right: 0; z-index: 45;
       background: #fff; border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 12px; box-shadow: 0 14px 32px rgba(15,23,42,0.12);
+      padding: 10px 12px; box-shadow: 0 14px 32px rgba(15,23,42,0.14);
       opacity: 0; transform: translateY(-6px); pointer-events: none;
       transition: opacity 0.18s ease, transform 0.18s ease;
     }
@@ -112,7 +112,7 @@
 
     /* Slide-out 3-Line Menu Drawer (Hidden by default!) */
     .menu-drawer {
-      position: fixed; top: 16px; left: 16px; bottom: 16px; width: 280px; z-index: 40;
+      position: fixed; top: 16px; left: 16px; bottom: 16px; width: 280px; z-index: 50;
       background: #ffffff; border: 1px solid var(--border); border-radius: 20px;
       box-shadow: 0 24px 48px rgba(15,23,42,0.18);
       padding: 18px; display: flex; flex-direction: column; justify-content: space-between;
@@ -150,11 +150,15 @@
     .rf-head {
       padding: 12px 14px; border-bottom: 1px solid #f1f5f9;
       display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
     }
-    .rf-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .rf-list {
+      flex: 1; overflow-y: auto; padding: 10px;
+      display: grid; grid-auto-rows: max-content; gap: 10px; align-content: start;
+    }
     .supplier-card {
-      position: relative; overflow: hidden;
-      border: 1px solid var(--border); border-radius: 13px; padding: 11px;
+      position: relative; overflow: hidden; flex-shrink: 0;
+      border: 1px solid var(--border); border-radius: 13px; padding: 12px;
       background: #fff; cursor: pointer;
       transition: transform 0.18s cubic-bezier(0.22,1,0.36,1), box-shadow 0.18s, border-color 0.18s;
       opacity: 0; transform: translateY(10px) scale(0.98);
@@ -181,7 +185,7 @@
       100% { filter: blur(0); opacity: 1; transform: translateY(0); }
     }
     .rb-shiny {
-      background: linear-gradient(120deg, rgba(255,255,255,0.7) 35%, #ffffff 50%, rgba(255,255,255,0.7) 65%);
+      background: linear-gradient(120deg, #cbd5e1 35%, #ffffff 50%, #cbd5e1 65%);
       background-size: 220% 100%;
       -webkit-background-clip: text; background-clip: text; color: transparent;
       animation: rb-shine 3.2s linear infinite;
@@ -431,10 +435,10 @@
     </section>
 
     <div class="legend">
-      <span>● <span style="color:#dc2626;">You</span></span>
-      <span>▬ <span style="color:#10b981;">Clear</span></span>
-      <span>▬ <span style="color:#f59e0b;">Moderate</span></span>
-      <span>▬ <span style="color:#ef4444;">Heavy</span></span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#dc2626;display:inline-block;"></span>You</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:14px;height:4px;border-radius:99px;background:#10b981;display:inline-block;"></span>Clear</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:14px;height:4px;border-radius:99px;background:#f59e0b;display:inline-block;"></span>Moderate</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:14px;height:4px;border-radius:99px;background:#ef4444;display:inline-block;"></span>Heavy</span>
     </div>
   </div>
 
