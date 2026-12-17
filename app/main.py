@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.db import AsyncSessionLocal, Base, engine, init_extensions_and_indexes
-from app.routers import ingest, route, search
+from app.routers import ingest, route, search, users
 from app.seed import seed_if_empty
 
 
@@ -34,6 +34,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(users.router)
 app.include_router(ingest.router)
 app.include_router(search.router)
 app.include_router(route.router)

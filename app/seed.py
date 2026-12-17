@@ -32,6 +32,8 @@ async def seed_if_empty(db: AsyncSession) -> None:
             address="Shop 14, Hingna Road Industrial Market, Nagpur",
             lat=21.1242,
             lng=78.9912,
+            location_source="seeded",
+            location_verified=True,
         ),
         UserNode(
             id="11111111-1111-1111-1111-111111111102",

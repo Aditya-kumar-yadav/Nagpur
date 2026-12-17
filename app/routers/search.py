@@ -16,6 +16,7 @@ async def browse_catalog(
     lng: float = Query(78.9836),
     category: str = Query(""),
     node_type: str = Query(""),
+    min_verified: bool = Query(False),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = (
@@ -27,6 +28,8 @@ async def browse_catalog(
         stmt = stmt.where(SparePart.category.ilike(f"%{category}%"))
     if node_type:
         stmt = stmt.where(UserNode.node_type == node_type)
+    if min_verified:
+        stmt = stmt.where(UserNode.location_verified.is_(True))
 
     rows = (await db.execute(stmt)).all()
     items = [
@@ -38,6 +41,8 @@ async def browse_catalog(
             address=u.address,
             lat=u.lat,
             lng=u.lng,
+            location_source=u.location_source,
+            location_verified=u.location_verified,
             canonical_sku=sp.canonical_sku,
             brand=sp.brand,
             category=sp.category,
@@ -58,6 +63,7 @@ async def search_parts(
     lat: float = Query(21.1161),
     lng: float = Query(78.9836),
     limit: int = Query(15, ge=1, le=50),
+    min_verified: bool = Query(False),
     db: AsyncSession = Depends(get_db),
 ):
-    return await search_nearest_parts(db, q, lat, lng, limit)
+    return await search_nearest_parts(db, q, lat, lng, limit, min_verified)

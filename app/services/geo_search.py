@@ -23,6 +23,7 @@ async def search_nearest_parts(
     searcher_lat: float,
     searcher_lng: float,
     limit: int = 15,
+    min_verified: bool = False,
 ) -> SearchResponse:
     """
     Nearest-neighbor search:
@@ -37,7 +38,8 @@ async def search_nearest_parts(
         sql = text(
             """
             SELECT u.id AS user_id, u.factory_name, u.node_type, u.contact_number,
-                   u.address, u.lat, u.lng, sp.canonical_sku, sp.brand,
+                   u.address, u.lat, u.lng, u.location_source, u.location_verified,
+                   sp.canonical_sku, sp.brand,
                    sp.category, sp.specs, sp.quantity,
                    ST_Distance(
                        u.location,
@@ -47,6 +49,7 @@ async def search_nearest_parts(
             JOIN users u ON u.id = sp.user_id
             WHERE sp.quantity > 0
               AND sp.canonical_sku = ANY(:skus)
+              AND (:min_ver = FALSE OR u.location_verified = TRUE)
             ORDER BY u.location <-> ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
             LIMIT :lim;
             """
@@ -54,7 +57,13 @@ async def search_nearest_parts(
         rows = (
             await db.execute(
                 sql,
-                {"lng": searcher_lng, "lat": searcher_lat, "skus": target_skus, "lim": limit},
+                {
+                    "lng": searcher_lng,
+                    "lat": searcher_lat,
+                    "skus": target_skus,
+                    "min_ver": min_verified,
+                    "lim": limit,
+                },
             )
         ).mappings().all()
 
@@ -67,6 +76,8 @@ async def search_nearest_parts(
                 address=r["address"],
                 lat=r["lat"],
                 lng=r["lng"],
+                location_source=r["location_source"],
+                location_verified=bool(r["location_verified"]),
                 canonical_sku=r["canonical_sku"],
                 brand=r["brand"],
                 category=r["category"],
@@ -91,6 +102,8 @@ async def search_nearest_parts(
         .join(UserNode, SparePart.user_id == UserNode.id)
         .where(SparePart.quantity > 0, SparePart.canonical_sku.in_(target_skus))
     )
+    if min_verified:
+        stmt = stmt.where(UserNode.location_verified.is_(True))
     rows = (await db.execute(stmt)).all()
     results = []
     for sp, u in rows:
@@ -104,6 +117,8 @@ async def search_nearest_parts(
                 address=u.address,
                 lat=u.lat,
                 lng=u.lng,
+                location_source=u.location_source,
+                location_verified=u.location_verified,
                 canonical_sku=sp.canonical_sku,
                 brand=sp.brand,
                 category=sp.category,

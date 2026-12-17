@@ -1,4 +1,5 @@
-from pydantic import BaseModel, Field
+import math
+from pydantic import BaseModel, Field, model_validator
 
 
 class MatchCandidate(BaseModel):
@@ -41,9 +42,51 @@ class IngestCommitItem(BaseModel):
     raw_json_payload: str = "{}"
 
 
+class NewOwnerIn(BaseModel):
+    factory_name: str = Field(..., min_length=2, max_length=200)
+    node_type: str = Field(default="factory", pattern="^(factory|dealer|repair_shop)$")
+    contact_number: str = Field(..., min_length=5, max_length=40)
+    address: str = Field(default="", max_length=300)
+    lat: float
+    lng: float
+    location_source: str = Field(default="gps_pin", pattern="^(gps_pin|geocoded|manual_cluster|seeded)$")
+
+    @model_validator(mode="after")
+    def validate_coords(self) -> "NewOwnerIn":
+        if math.isnan(self.lat) or math.isnan(self.lng):
+            raise ValueError("Coordinates cannot be NaN")
+        if self.lat == 0.0 and self.lng == 0.0:
+            raise ValueError("Coordinates cannot be (0, 0)")
+        if not (-90.0 <= self.lat <= 90.0 and -180.0 <= self.lng <= 180.0):
+            raise ValueError("Coordinates out of valid lat/lng bounds")
+        return self
+
+
+class UserLocationUpdateIn(BaseModel):
+    lat: float
+    lng: float
+    address: str | None = None
+    location_source: str = Field(default="gps_pin", pattern="^(gps_pin|geocoded|manual_cluster|seeded)$")
+
+    @model_validator(mode="after")
+    def validate_coords(self) -> "UserLocationUpdateIn":
+        if math.isnan(self.lat) or math.isnan(self.lng) or (self.lat == 0.0 and self.lng == 0.0):
+            raise ValueError("Invalid coordinates")
+        if not (-90.0 <= self.lat <= 90.0 and -180.0 <= self.lng <= 180.0):
+            raise ValueError("Coordinates out of bounds")
+        return self
+
+
 class IngestCommitRequest(BaseModel):
-    user_id: str
+    user_id: str | None = None
+    new_owner: NewOwnerIn | None = None
     items: list[IngestCommitItem]
+
+    @model_validator(mode="after")
+    def check_owner(self) -> "IngestCommitRequest":
+        if not self.user_id and not self.new_owner:
+            raise ValueError("Either user_id or new_owner must be provided")
+        return self
 
 
 class UserNodeOut(BaseModel):
@@ -54,8 +97,18 @@ class UserNodeOut(BaseModel):
     address: str
     lat: float
     lng: float
+    location_source: str = "seeded"
+    location_verified: bool = False
+    outside_cluster_warning: bool = False
 
     model_config = {"from_attributes": True}
+
+
+class GeocodeResultOut(BaseModel):
+    lat: float
+    lng: float
+    display_name: str
+    provider: str
 
 
 class SearchResultItem(BaseModel):
@@ -66,6 +119,8 @@ class SearchResultItem(BaseModel):
     address: str
     lat: float
     lng: float
+    location_source: str = "seeded"
+    location_verified: bool = False
     canonical_sku: str
     brand: str
     category: str

@@ -21,6 +21,8 @@ class UserNode(Base):
     address: Mapped[str] = mapped_column(String(300), default="")
     lat: Mapped[float] = mapped_column(Float, nullable=False)
     lng: Mapped[float] = mapped_column(Float, nullable=False)
+    location_source: Mapped[str] = mapped_column(String(30), default="seeded")  # gps_pin | geocoded | manual_cluster | seeded
+    location_verified: Mapped[bool] = mapped_column(default=False)
 
     parts: Mapped[list["SparePart"]] = relationship(
         back_populates="owner", cascade="all, delete-orphan"
