@@ -466,9 +466,9 @@
       return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.2"><circle cx="32" cy="32" r="18" fill="#e2e8f0"/><circle cx="32" cy="32" r="7" fill="#fff"/></svg>`;
     }
 
-    // Aesthetic minimal light map (CartoDB Positron) + Satellite option
+    // Aesthetic minimal light vector map (OpenFreeMap Positron - zero API key) + Satellite option
     const STYLES = {
-      streets: { version: 8, sources: { carto: { type: "raster", tiles: ["https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png"], tileSize: 256 } }, layers: [{ id: "carto", type: "raster", source: "carto" }] },
+      streets: "https://tiles.openfreemap.org/styles/positron",
       sat: { version: 8, sources: { sat: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256 } }, layers: [{ id: "sat", type: "raster", source: "sat" }] }
     };
 

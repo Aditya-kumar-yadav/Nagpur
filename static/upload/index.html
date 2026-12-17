@@ -699,7 +699,7 @@ unknown hydraulic gasket 44mm qty 3</textarea>
       if (!pickerMap) {
         pickerMap = new maplibregl.Map({
           container: "picker-map",
-          style: { version: 8, sources: { carto: { type: "raster", tiles: ["https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png"], tileSize: 256 } }, layers: [{ id: "carto", type: "raster", source: "carto" }] },
+          style: "https://tiles.openfreemap.org/styles/positron",
           center: [pickLng, pickLat], zoom: 13
         });
         pickerMarker = new maplibregl.Marker({ draggable: true, color: "#0a0a0a" }).setLngLat([pickLng, pickLat]).addTo(pickerMap);
