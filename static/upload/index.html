@@ -6,7 +6,8 @@
   <title>Upload Messy Stock — PartPulse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="/typography.css" rel="stylesheet" />
   <style>
     :root {
       --bg: #f6f7f9;
@@ -22,12 +23,11 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: var(--font-sans);
       background: var(--bg);
       color: var(--text);
-      -webkit-font-smoothing: antialiased;
     }
-    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
     /* Header */
     .topbar {
@@ -60,7 +60,11 @@
     .wrap { max-width: 820px; margin: 36px auto; padding: 0 20px 64px; }
 
     .page-title { text-align: center; margin-bottom: 24px; }
-    .page-title h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-title h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; animation: rb-blur-in 0.55s cubic-bezier(0.22,1,0.36,1) both; }
+    @keyframes rb-blur-in {
+      0% { filter: blur(8px); opacity: 0; transform: translateY(4px); }
+      100% { filter: blur(0); opacity: 1; transform: translateY(0); }
+    }
     .page-title p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 
     /* Stepper */
@@ -718,8 +722,15 @@ unknown hydraulic gasket 44mm qty 3</textarea>
     function renderStep2() {
       const total = extractedItems.length || 1;
       const avgConf = extractedItems.reduce((a, b) => a + b.confidence, 0) / total;
-      const score100 = (avgConf * 100).toFixed(2);
-      document.getElementById("score-val").textContent = score100;
+      const score100 = avgConf * 100;
+      const scoreEl = document.getElementById("score-val");
+      const t0 = performance.now();
+      (function animScore(now) {
+        const p = Math.min(1, (now - t0) / 480);
+        const eased = 1 - Math.pow(1 - p, 3);
+        scoreEl.textContent = (score100 * eased).toFixed(2);
+        if (p < 1) requestAnimationFrame(animScore);
+      })(t0);
 
       const ticksEl = document.getElementById("ticks");
       const totalTicks = 44;

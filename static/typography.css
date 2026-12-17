@@ -1,0 +1,58 @@
+/* PartPulse Swiss-Grid Typography System (Space Grotesk + Instrument Sans/Geist + JetBrains Mono) */
+:root {
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Instrument Sans', 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html, body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+h1 {
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+h2, h3 {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+p, .prose p {
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  max-width: 65ch;
+}
+
+.mono, .tabular-nums, .map-pill-marker, .badge, .kbd, .eq-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge, .map-pill-marker, .sb-sec {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+/* Typrose-inspired long-form & spec container */
+.prose {
+  max-width: 65ch;
+  line-height: 1.6;
+  color: #334155;
+}
+.prose > * + * {
+  margin-top: 0.75em;
+}
