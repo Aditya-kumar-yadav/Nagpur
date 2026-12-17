@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: partpulse_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: partpulse
+      POSTGRES_PASSWORD: partpulse_dev_password
+      POSTGRES_DB: partpulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U partpulse -d partpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
