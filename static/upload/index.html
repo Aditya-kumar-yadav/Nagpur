@@ -382,8 +382,8 @@
       </a>
       <nav class="nav">
         <a href="/">Find Nearest Spare</a>
-        <a href="/upload/" class="active">Upload Messy Stock</a>
-        <a href="/login/">Account</a>
+        <a href="/upload" class="active">Upload Messy Stock</a>
+        <a href="/profile">Account</a>
       </nav>
     </div>
   </header>
@@ -635,7 +635,7 @@ unknown hydraulic gasket 44mm qty 3</textarea>
 
   <script>
     if (!localStorage.getItem("partpulse_user_id")) {
-      window.location.replace("/login/");
+      window.location.replace("/login");
     }
     let mode = "file"; // "file" | "text"
     let selectedFile = null;

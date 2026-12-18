@@ -2,9 +2,11 @@ import hashlib
 import secrets
 import httpx
 import jwt
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth_session import clear_auth_cookies, set_pending_cookie, set_session_cookie
 
 from app.config import settings
 from app.db import get_db
@@ -52,7 +54,7 @@ def _verify_password(password: str, stored: str | None) -> bool:
 
 
 @router.post("/api/auth/signup", response_model=UserNodeOut)
-async def signup_user(payload: AuthSignupIn, db: AsyncSession = Depends(get_db)):
+async def signup_user(payload: AuthSignupIn, response: Response, db: AsyncSession = Depends(get_db)):
     email_norm = payload.email.strip().lower()
     existing = (await db.execute(select(UserNode).where(UserNode.email == email_norm))).scalar_one_or_none()
     if existing:
@@ -79,18 +81,32 @@ async def signup_user(payload: AuthSignupIn, db: AsyncSession = Depends(get_db))
 
     out = UserNodeOut.model_validate(node)
     out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    set_session_cookie(response, node.id)
     return out
 
 
 @router.post("/api/auth/login", response_model=UserNodeOut)
-async def login_user(payload: AuthLoginIn, db: AsyncSession = Depends(get_db)):
+async def login_user(payload: AuthLoginIn, response: Response, db: AsyncSession = Depends(get_db)):
     email_norm = payload.email.strip().lower()
     node = (await db.execute(select(UserNode).where(UserNode.email == email_norm))).scalar_one_or_none()
     if not node or not _verify_password(payload.password, node.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     out = UserNodeOut.model_validate(node)
     out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    set_session_cookie(response, node.id)
     return out
+
+
+@router.post("/api/auth/pending")
+async def mark_pending_auth(response: Response):
+    set_pending_cookie(response)
+    return {"ok": True}
+
+
+@router.post("/api/auth/logout")
+async def logout_user(response: Response):
+    clear_auth_cookies(response)
+    return {"ok": True}
 
 
 _JWKS_CLIENT: jwt.PyJWKClient | None = None
@@ -105,6 +121,7 @@ def _get_jwks_client() -> jwt.PyJWKClient:
 
 @router.post("/api/auth/clerk-session")
 async def verify_clerk_session(
+    response: Response,
     authorization: str = Header(default=""),
     db: AsyncSession = Depends(get_db),
 ):
@@ -135,6 +152,9 @@ async def verify_clerk_session(
     if node:
         user_out = UserNodeOut.model_validate(node)
         user_out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+        set_session_cookie(response, node.id)
+    else:
+        set_pending_cookie(response)
 
     return {"verified": True, "clerk_user_id": clerk_uid, "user": user_out}
 
@@ -172,7 +192,7 @@ async def list_users(db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/api/users", response_model=UserNodeOut)
-async def create_user(payload: NewOwnerIn, db: AsyncSession = Depends(get_db)):
+async def create_user(payload: NewOwnerIn, response: Response, db: AsyncSession = Depends(get_db)):
     verified = payload.location_source in ("gps_pin", "geocoded")
     node = UserNode(
         clerk_user_id=payload.clerk_user_id,
@@ -194,6 +214,7 @@ async def create_user(payload: NewOwnerIn, db: AsyncSession = Depends(get_db)):
 
     out = UserNodeOut.model_validate(node)
     out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    set_session_cookie(response, node.id)
     return out
 
 

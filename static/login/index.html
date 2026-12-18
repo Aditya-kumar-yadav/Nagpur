@@ -310,9 +310,10 @@
       if (obMap) obMap.flyTo({ center: [pinLng, pinLat], zoom: 14 });
     }
 
-    function openProfilePage(creds) {
+    async function openProfilePage(creds) {
       sessionStorage.setItem("partpulse_pending_auth", JSON.stringify(creds));
-      window.location.href = "/profile/";
+      try { await fetch("/api/auth/pending", { method: "POST" }); } catch {}
+      window.location.href = "/profile";
     }
 
     document.getElementById("ob-gps").onclick = () => {
@@ -418,12 +419,12 @@
       try {
         await clerkInst.client.signIn.authenticateWithRedirect({
           strategy: "oauth_google",
-          redirectUrl: `${window.location.origin}/login/`,
-          redirectUrlComplete: `${window.location.origin}/login/`
+          redirectUrl: `${window.location.origin}/login`,
+          redirectUrlComplete: `${window.location.origin}/login`
         });
       } catch (err) {
         try {
-          clerkInst.openSignIn({ redirectUrl: `${window.location.origin}/login/` });
+          clerkInst.openSignIn({ redirectUrl: `${window.location.origin}/login` });
         } catch {
           showErr("Enable Google SSO in your Clerk Dashboard (SSO Connections -> Google) or use Email below.");
         }

@@ -620,7 +620,7 @@
 
   <script>
     if (!localStorage.getItem("partpulse_user_id")) {
-      window.location.replace("/login/");
+      window.location.replace("/login");
     }
     function formatAgo(iso) {
       if (!iso) return "Listed recently";
@@ -731,10 +731,11 @@
       avatarDrop.classList.toggle("hidden");
     };
     document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = () => {
+    document.getElementById("btn-top-logout").onclick = async () => {
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login/";
+      window.location.href = "/login";
     };
     loadParts();
     });
@@ -754,10 +755,11 @@
       avatarDrop.classList.toggle("hidden");
     };
     document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = () => {
+    document.getElementById("btn-top-logout").onclick = async () => {
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login/";
+      window.location.href = "/login";
     };
     loadParts();
     });
@@ -780,10 +782,11 @@
       avatarDrop.classList.toggle("hidden");
     };
     document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = () => {
+    document.getElementById("btn-top-logout").onclick = async () => {
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login/";
+      window.location.href = "/login";
     };
     loadParts();
     };
@@ -1175,10 +1178,11 @@
       avatarDrop.classList.toggle("hidden");
     };
     document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = () => {
+    document.getElementById("btn-top-logout").onclick = async () => {
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login/";
+      window.location.href = "/login";
     };
     async function initUserAndMap() {
       const uid = localStorage.getItem("partpulse_user_id");
