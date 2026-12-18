@@ -1,7 +1,7 @@
-/* PartPulse Swiss-Grid Typography System (Space Grotesk + Instrument Sans/Geist + JetBrains Mono) */
+/* PartPulse Unified Design System: YouTube-style Display (Outfit + Roboto) + Glassmorphism + Smooth Micro-interactions */
 :root {
-  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Instrument Sans', 'Geist', system-ui, -apple-system, sans-serif;
+  --font-display: 'Outfit', 'Roboto', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Roboto', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -9,6 +9,7 @@ html, body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.55;
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -20,13 +21,15 @@ h1, h2, h3, .font-display {
 }
 
 h1 {
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  font-weight: 700;
 }
 
 h2, h3 {
   letter-spacing: -0.02em;
   line-height: 1.2;
+  font-weight: 600;
 }
 
 p, .prose p {
@@ -40,19 +43,94 @@ p, .prose p {
   font-variant-numeric: tabular-nums;
 }
 
-.badge, .map-pill-marker, .sb-sec {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 500;
+/* Glassmorphism & Elevated Soft Shadows */
+.search-bar,
+.menu-btn,
+.pill-btn,
+.style-switch,
+.results-float,
+.route-float,
+.legend,
+.avatar-btn,
+.avatar-dropdown,
+.search-dropdown,
+.solo-card,
+.profile-card,
+.auth-shell {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
-/* Typrose-inspired long-form & spec container */
-.prose {
-  max-width: 65ch;
-  line-height: 1.6;
-  color: #334155;
+.pill-btn.dark,
+.btn-black,
+.btn-pill-black {
+  background: #111827 !important;
+  color: #ffffff !important;
 }
-.prose > * + * {
-  margin-top: 0.75em;
+
+/* Smooth Button & Interactive Press Effects */
+button,
+.btn-black,
+.btn-outline,
+.btn-pill-black,
+.btn-pill-outline,
+.pill-btn,
+.mini-btn,
+.chip,
+.ad-item,
+.sb-item,
+.google-btn {
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+button:hover:not(:disabled),
+.btn-black:hover:not(:disabled),
+.btn-outline:hover,
+.pill-btn:hover,
+.google-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
+}
+
+button:active:not(:disabled),
+.btn-black:active:not(:disabled),
+.btn-outline:active,
+.pill-btn:active,
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* Smooth Dropdown Pop-In Animation */
+.avatar-dropdown:not(.hidden),
+.overlay-panel:not(.hidden),
+.route-float:not(.hidden) {
+  animation: yt-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes yt-pop-in {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Smooth Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
 }
