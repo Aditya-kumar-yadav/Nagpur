@@ -12,12 +12,12 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
     :root {
-      --bg: #f5f6f8;
-      --card: rgba(255, 255, 255, 0.96);
-      --border: #e5e7eb;
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --border: #e8ecef;
       --text: #0f172a;
       --muted: #64748b;
-      --black: #0a0a0a;
+      --black: #111827;
       --emerald: #059669;
       --blue: #2563eb;
     }
@@ -40,10 +40,10 @@
 
     /* 3-Line Hamburger Button */
     .menu-btn {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: var(--card); border: 1px solid var(--border);
+      width: 44px; height: 44px; border-radius: 14px;
+      background: #ffffff; border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; box-shadow: 0 6px 20px rgba(15,23,42,0.08);
+      cursor: pointer; box-shadow: 0 8px 24px rgba(15,23,42,0.06);
       transition: transform 0.15s, background 0.15s;
     }
     .menu-btn:hover { background: #fff; transform: translateY(-1px); }
@@ -52,10 +52,10 @@
     .search-shell { position: relative; flex: 1; }
     .search-bar {
       display: flex; align-items: center; gap: 8px;
-      background: var(--card); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 14px;
-      padding: 5px 6px 5px 14px;
-      box-shadow: 0 6px 20px rgba(15,23,42,0.08);
+      background: #ffffff;
+      border: 1px solid var(--border); border-radius: 16px;
+      padding: 6px 6px 6px 16px;
+      box-shadow: 0 8px 24px rgba(15,23,42,0.06);
     }
     .search-bar input {
       border: 0; outline: 0; background: transparent; flex: 1; font-size: 13px; color: var(--text);
@@ -139,10 +139,10 @@
 
     /* Floating Left Results Card Drawer (with Close X) */
     .results-float {
-      position: absolute; top: 72px; left: 16px; bottom: 56px; width: 340px; z-index: 15;
-      background: var(--card); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 18px;
-      box-shadow: 0 16px 36px rgba(15,23,42,0.12);
+      position: absolute; top: 76px; left: 16px; bottom: 58px; width: 350px; z-index: 15;
+      background: #ffffff;
+      border: 1px solid var(--border); border-radius: 22px;
+      box-shadow: 0 12px 36px rgba(15,23,42,0.08);
       display: flex; flex-direction: column; overflow: hidden;
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
@@ -158,8 +158,8 @@
     }
     .supplier-card {
       position: relative; overflow: hidden; flex-shrink: 0;
-      border: 1px solid var(--border); border-radius: 13px; padding: 12px;
-      background: #fff; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+      background: #ffffff; cursor: pointer;
       transition: transform 0.18s cubic-bezier(0.22,1,0.36,1), box-shadow 0.18s, border-color 0.18s;
       opacity: 0; transform: translateY(10px) scale(0.98);
       animation: rb-spring-in 0.38s cubic-bezier(0.22,1,0.36,1) forwards;
@@ -205,10 +205,10 @@
 
     /* Floating Bottom-Right Route Card (with Close X, zero overlap) */
     .route-float {
-      position: absolute; bottom: 20px; right: 16px; width: 300px; z-index: 15;
-      background: var(--card); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 18px;
-      box-shadow: 0 16px 36px rgba(15,23,42,0.14); padding: 14px; font-size: 12px;
+      position: absolute; bottom: 20px; right: 16px; width: 310px; z-index: 15;
+      background: #ffffff;
+      border: 1px solid var(--border); border-radius: 22px;
+      box-shadow: 0 12px 36px rgba(15,23,42,0.08); padding: 18px; font-size: 12px;
     }
     .rd-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; margin: 10px 0; }
     .rd-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
