@@ -276,7 +276,62 @@
     .map-dot-wrap:hover .map-dot-tip {
       opacity: 1; transform: translateX(-50%) translateY(0);
     }
-    .origin-pulse { width: 18px; height: 18px; border-radius: 999px; background: #dc2626; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(220,38,38,0.22); }
+    .you-marker-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 40;
+      cursor: pointer;
+    }
+    .you-halo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: rgba(220, 38, 38, 0.20);
+      border: 1.5px solid rgba(220, 38, 38, 0.35);
+      animation: youPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+    @keyframes youPulse {
+      0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.9; }
+      70% { transform: translate(-50%, -50%) scale(1.32); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1.32); opacity: 0; }
+    }
+    .you-pin {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: #dc2626;
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      z-index: 2;
+    }
+    .you-label {
+      position: relative;
+      margin-top: 4px;
+      background: #dc2626;
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.32);
+      z-index: 2;
+    }
     .legend {
       position: absolute; bottom: 16px; left: 16px; z-index: 10;
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
@@ -736,16 +791,17 @@
       try {
         const q = searchInput.value.trim();
         const oLat = Number(originLatEl.value), oLng = Number(originLngEl.value);
+        const myUserId = localStorage.getItem("partpulse_user_id");
         if (q) {
           const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&lat=${oLat}&lng=${oLng}`);
           const data = await res.json();
-          let list = data.results || [];
+          let list = (data.results || []).filter(i => !myUserId || i.user_id !== myUserId);
           if (activeNodeType) list = list.filter(i => i.node_type === activeNodeType);
           currentItems = list;
           document.getElementById("status-summary").textContent = `${list.length} matches • ${data.resolved_sku}`;
           resultsFloat.classList.remove("closed");
         } else {
-          // Show ALL registered factories/users on the map with their factory location
+          // Show ALL other registered factories/users on the map (current user is shown as YOU marker)
           const [usersRes, catRes] = await Promise.all([
             fetch("/api/users"),
             fetch(`/api/catalog?lat=${oLat}&lng=${oLng}&category=${encodeURIComponent(activeCategory)}&node_type=${encodeURIComponent(activeNodeType)}`)
@@ -754,12 +810,12 @@
           const catItems = await catRes.json();
 
           if (activeCategory) {
-            currentItems = catItems;
+            currentItems = catItems.filter(i => !myUserId || i.user_id !== myUserId);
           } else {
             const byUid = new Map();
             catItems.forEach(c => { if (!byUid.has(c.user_id)) byUid.set(c.user_id, c); });
             currentItems = allUsers
-              .filter(u => !activeNodeType || u.node_type === activeNodeType)
+              .filter(u => (!myUserId || u.id !== myUserId) && (!activeNodeType || u.node_type === activeNodeType))
               .map(u => {
                 const sample = byUid.get(u.id);
                 return {
@@ -796,8 +852,36 @@
 
     function renderOriginMarker(lat, lng) {
       if (originMarker) originMarker.remove();
-      const el = document.createElement("div"); el.className = "origin-pulse";
-      originMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+      const myName = localStorage.getItem("partpulse_user_name") || "Your Location";
+      const wrap = document.createElement("div");
+      wrap.className = "you-marker-wrap";
+      wrap.title = `You: ${myName}`;
+      wrap.innerHTML = `
+        <div style="position:relative;display:flex;align-items:center;justify-content:center;">
+          <div class="you-halo"></div>
+          <div class="you-pin">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+        </div>
+        <div class="you-label">YOU</div>
+      `;
+      wrap.onclick = (e) => {
+        e.stopPropagation();
+        if (activePopup) activePopup.remove();
+        activePopup = new maplibregl.Popup({ offset: 22, closeOnClick: false })
+          .setLngLat([lng, lat])
+          .setHTML(`
+            <div style="font-size:12px;">
+              <div style="font-weight:700;color:#dc2626;margin-bottom:2px;">YOU • ${myName}</div>
+              <div class="mono" style="font-size:11px;color:#475569;">${lat.toFixed(4)}, ${lng.toFixed(4)}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">All distances are measured from your location.</div>
+            </div>
+          `).addTo(map);
+      };
+      originMarker = new maplibregl.Marker({ element: wrap, anchor: "center" }).setLngLat([lng, lat]).addTo(map);
     }
 
     function renderAllViews() {
@@ -923,7 +1007,29 @@
       localStorage.removeItem("partpulse_user_name");
       window.location.href = "/login/";
     };
-    loadParts();
+    async function initUserAndMap() {
+      const uid = localStorage.getItem("partpulse_user_id");
+      if (uid) {
+        try {
+          const r = await fetch(`/api/users/${encodeURIComponent(uid)}`);
+          if (r.ok) {
+            const u = await r.json();
+            if (u.factory_name) {
+              localStorage.setItem("partpulse_user_name", u.factory_name);
+              document.getElementById("profile-label").textContent = u.factory_name;
+              document.getElementById("profile-avatar").textContent = u.factory_name.slice(0, 2).toUpperCase();
+            }
+            if (typeof u.lat === "number" && typeof u.lng === "number" && (u.lat !== 0 || u.lng !== 0)) {
+              originLatEl.value = u.lat;
+              originLngEl.value = u.lng;
+              map.setCenter([u.lng, u.lat]);
+            }
+          }
+        } catch {}
+      }
+      loadParts();
+    }
+    initUserAndMap();
   </script>
 </body>
 </html>
