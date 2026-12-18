@@ -247,14 +247,21 @@
       transition: transform 0.18s cubic-bezier(0.22,1,0.36,1), background-color 0.18s, box-shadow 0.18s;
     }
     .map-dot-wrap:hover .map-dot {
-      transform: scale(1.35);
+      transform: scale(1.4);
+      background: #111827 !important;
+      box-shadow: 0 0 0 6px rgba(17, 24, 39, 0.22);
+    }
+    .map-dot-wrap.same-city .map-dot {
       background: #059669;
-      box-shadow: 0 0 0 5px rgba(5, 150, 105, 0.22);
+      box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18);
+    }
+    .map-dot-wrap.other-city .map-dot {
+      background: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
     }
     .map-dot-wrap.selected .map-dot {
-      transform: scale(1.35);
-      background: var(--blue);
-      box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.24);
+      transform: scale(1.4);
+      box-shadow: 0 0 0 6px rgba(17, 24, 39, 0.28);
     }
     .map-dot-tip {
       position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(4px);
@@ -506,9 +513,9 @@
 
     <div class="legend">
       <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#dc2626;display:inline-block;"></span>You</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:14px;height:4px;border-radius:99px;background:#10b981;display:inline-block;"></span>Clear</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:14px;height:4px;border-radius:99px;background:#f59e0b;display:inline-block;"></span>Moderate</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:14px;height:4px;border-radius:99px;background:#ef4444;display:inline-block;"></span>Heavy</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#111827;display:inline-block;"></span>All / Hover</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#059669;display:inline-block;"></span>Same City</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#2563eb;display:inline-block;"></span>Other City</span>
     </div>
   </div>
 
@@ -811,10 +818,14 @@
       document.querySelectorAll("#cards-pane .supplier-card").forEach(el => el.onclick = () => selectSupplier(currentItems[Number(el.dataset.idx)]));
       bindSpotlight(".supplier-card, .cat-card");
 
+      const isSearching = Boolean(searchInput.value.trim());
       markers.forEach(m => m.remove()); markers = [];
       currentItems.forEach((item) => {
+        const cityClass = isSearching
+          ? (item.straight_km <= 15.0 ? "same-city" : "other-city")
+          : "";
         const wrap = document.createElement("div");
-        wrap.className = `map-dot-wrap ${item.user_id === selectedUserId ? "selected" : ""}`;
+        wrap.className = `map-dot-wrap ${cityClass} ${item.user_id === selectedUserId ? "selected" : ""}`;
         wrap.innerHTML = `
           <div class="map-dot"></div>
           <div class="map-dot-tip">${item.factory_name} • <span class="mono">${item.straight_km} km</span></div>
