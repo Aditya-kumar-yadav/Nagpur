@@ -76,6 +76,73 @@ def _to_extracted_item(
     )
 
 
+_RAPID_OCR = None
+
+
+def _ocr_image_offline(file_bytes: bytes) -> list[str]:
+    """Pixel-level offline OCR via DocTR (if installed) or RapidOCR + Pillow contrast enhancement."""
+    global _RAPID_OCR
+    try:
+        from PIL import Image, ImageOps
+
+        with Image.open(io.BytesIO(file_bytes)) as img:
+            enhanced = ImageOps.autocontrast(img.convert("RGB"))
+            buf = io.BytesIO()
+            enhanced.save(buf, format="PNG")
+            png_bytes = buf.getvalue()
+    except Exception:
+        png_bytes = file_bytes
+
+    # 1. Try DocTR if available
+    try:
+        from doctr.io import DocumentFile
+        from doctr.models import ocr_predictor
+
+        doc = DocumentFile.from_images(png_bytes)
+        model = ocr_predictor(pretrained=True)
+        res = model(doc)
+        lines = []
+        for page in res.pages:
+            for block in page.blocks:
+                for line in block.lines:
+                    txt = " ".join(w.value for w in line.words).strip()
+                    if txt:
+                        lines.append(txt)
+        if lines:
+            return lines
+    except Exception:
+        pass
+
+    # 2. Fast ONNX pixel OCR via RapidOCR
+    try:
+        from rapidocr_onnxruntime import RapidOCR
+
+        if _RAPID_OCR is None:
+            _RAPID_OCR = RapidOCR()
+        result, _ = _RAPID_OCR(png_bytes)
+        if result:
+            return [str(r[1]).strip() for r in result if len(r) >= 2 and str(r[1]).strip()]
+    except Exception:
+        pass
+
+    return []
+
+
+def _extract_pdf_text_offline(file_bytes: bytes) -> str:
+    """Extract text from PDF pages offline using pypdf."""
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(file_bytes))
+        pages = [p.extract_text() or "" for p in reader.pages]
+        joined = "\n".join(pages).strip()
+        if joined:
+            return joined
+    except Exception:
+        pass
+    return " ".join(re.findall(r"[A-Za-z0-9\-/]{3,}", file_bytes.decode("latin-1", errors="ignore")))
+
+
 def prescan_file_offline(
     file_bytes: bytes,
     filename: str,
@@ -84,13 +151,14 @@ def prescan_file_offline(
 ) -> dict:
     """
     Fast, 100% offline pre-scan (ZERO LLM calls) executed while the file is loading in the UI.
-    - Images: inspects resolution/format via Pillow + filename hints.
-    - CSV/XLSX/PDF: extracts raw rows/text offline with RapidFuzz pre-matching.
+    - Images: pixel OCR (DocTR / RapidOCR + Pillow) + RapidFuzz pre-matching.
+    - PDFs: pypdf page text extraction + RapidFuzz pre-matching.
+    - CSV/XLSX: local table extraction + RapidFuzz.
     """
     ext = Path(filename).suffix.lower()
 
     if content_type.startswith("image/") or ext in (".png", ".jpg", ".jpeg", ".webp"):
-        dims = "unknown"
+        dims = "image"
         try:
             from PIL import Image
 
@@ -98,11 +166,15 @@ def prescan_file_offline(
                 dims = f"{img.width}x{img.height} {img.format or ext.strip('.').upper()}"
         except Exception:
             pass
-        hint_items = extract_from_text(Path(filename).stem.replace("_", " ").replace("-", " "), eq_rows)
+        ocr_lines = _ocr_image_offline(file_bytes)
+        joined_text = "\n".join(ocr_lines) if ocr_lines else Path(filename).stem.replace("_", " ").replace("-", " ")
+        items = extract_from_text(joined_text, eq_rows)
+        matched_items = [i.model_dump() for i in items if i.confidence >= 0.55]
         return {
             "kind": "image",
-            "summary": f"Offline Pre-Scan: {dims} • Ready for Gemini-3-Flash OCR",
-            "items": [i.model_dump() for i in hint_items if i.confidence >= 0.65],
+            "ocr_lines": ocr_lines[:15],
+            "summary": f"Offline Pixel OCR ({dims}): {len(ocr_lines)} text lines, {len(matched_items)} part hints",
+            "items": matched_items,
         }
 
     if ext == ".csv":
@@ -142,12 +214,12 @@ def prescan_file_offline(
             pass
 
     if ext == ".pdf":
-        raw_ascii = " ".join(re.findall(r"[A-Za-z0-9\-/]{3,}", file_bytes.decode("latin-1", errors="ignore")))
-        items = [i for i in extract_from_text(raw_ascii[:4000], eq_rows) if i.confidence >= 0.78]
+        pdf_text = _extract_pdf_text_offline(file_bytes)
+        items = [i for i in extract_from_text(pdf_text[:5000], eq_rows) if i.confidence >= 0.60]
         return {
             "kind": "pdf",
-            "summary": f"Offline Pre-Scan: PDF ({len(file_bytes) // 1024} KB) • {len(items)} SKU hints found, ready for Docling/LLM",
-            "items": [i.model_dump() for i in items[:10]],
+            "summary": f"Offline PDF Reader ({len(file_bytes) // 1024} KB): {len(items)} SKU hints found",
+            "items": [i.model_dump() for i in items[:15]],
         }
 
     items = extract_from_text(file_bytes.decode("utf-8", errors="ignore"), eq_rows)
@@ -168,6 +240,8 @@ def extract_from_file(
     ext = Path(filename).suffix.lower()
 
     if content_type.startswith("image/") or ext in (".png", ".jpg", ".jpeg", ".webp"):
+        ocr_lines = _ocr_image_offline(file_bytes)
+        ocr_context = "\n".join(ocr_lines)
         if settings.gemini_api_key:
             try:
                 import instructor
@@ -177,19 +251,16 @@ def extract_from_file(
                 client = genai.Client(api_key=settings.gemini_api_key)
                 inst = instructor.from_genai(client, mode=instructor.Mode.GENAI_STRUCTURED_OUTPUTS)
                 img_part = types.Part.from_bytes(data=file_bytes, mime_type=content_type or "image/jpeg")
+                prompt = (
+                    "Extract every spare part row from this handwritten stock register or machine nameplate photo. "
+                    "Include exact numeric codes, brand, specs, and quantity."
+                )
+                if ocr_context:
+                    prompt += f"\n\nOffline Pixel OCR lines detected:\n{ocr_context}"
                 res = inst.chat.completions.create(
                     model="gemini-3-flash",
                     response_model=_ParsedPartList,
-                    messages=[
-                        {
-                            "role": "user",
-                            "content": [
-                                "Extract every spare part from this handwritten stock register or machine nameplate photo. "
-                                "Include exact numeric codes, brand, specs, and quantity.",
-                                img_part,
-                            ],
-                        }
-                    ],
+                    messages=[{"role": "user", "content": [prompt, img_part]}],
                 )
                 if res.items:
                     return [
@@ -198,7 +269,7 @@ def extract_from_file(
                             i.quantity,
                             eq_rows,
                             source_type="image",
-                            extraction_model="gemini-3-flash+instructor",
+                            extraction_model="pixel-ocr+gemini-3-flash",
                             override_conf=i.confidence,
                             raw_payload=i.model_dump(),
                         )
@@ -206,6 +277,18 @@ def extract_from_file(
                     ]
             except Exception:
                 pass
+
+        if ocr_lines:
+            return [
+                _to_extracted_item(
+                    line,
+                    _extract_qty(line),
+                    eq_rows,
+                    source_type="image",
+                    extraction_model="offline-pixel-ocr",
+                )
+                for line in ocr_lines
+            ]
 
         # Deterministic offline vision fallback
         sample_lines = [
