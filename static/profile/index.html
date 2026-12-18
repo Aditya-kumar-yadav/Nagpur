@@ -12,13 +12,12 @@
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
     :root {
-      --bg: #eef0f3;
+      --bg: #f4f5f7;
       --card: #ffffff;
-      --border: #e5e7eb;
+      --border: #e8ecef;
       --text: #0f172a;
       --muted: #64748b;
-      --black: #0a0a0a;
-      --accent: #6d28d9;
+      --black: #111827;
       --emerald: #059669;
     }
     * { box-sizing: border-box; }
@@ -30,11 +29,10 @@
       padding: 28px 16px;
     }
 
-    /* Floating White Card (Image 2 & 3 style) */
     .profile-card {
-      width: 100%; max-width: 620px;
+      width: 100%; max-width: 600px;
       background: var(--card);
-      border: 1px solid #e8ecef;
+      border: 1px solid var(--border);
       border-radius: 24px;
       box-shadow: 0 16px 44px rgba(15, 23, 42, 0.06);
       padding: 30px 32px;
@@ -42,7 +40,7 @@
 
     .pc-head {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
     .pc-title-wrap { display: flex; align-items: center; gap: 12px; }
     .avatar-circle {
@@ -54,59 +52,76 @@
     .pc-head h1 { margin: 0; font-size: 20px; font-weight: 700; }
     .pc-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    /* 4-Segment Progress Bar (Image 2 style) */
+    /* Interactive 4-Step Progress Bar */
     .seg-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
-    .seg { height: 4px; border-radius: 999px; background: #e2e8f0; }
+    .seg { height: 5px; border-radius: 999px; background: #e2e8f0; transition: background 0.2s; cursor: pointer; }
     .seg.on { background: var(--black); }
+    .seg.done { background: var(--emerald); }
     .seg-labels {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-      font-size: 11px; color: var(--muted); margin-bottom: 20px;
+      font-size: 11px; color: var(--muted); margin-bottom: 24px;
     }
-    .seg-labels span.on { color: var(--text); font-weight: 600; }
+    .seg-labels span { cursor: pointer; }
+    .seg-labels span.on { color: var(--text); font-weight: 700; }
 
-    /* Key-Value Info Rows (Image 2 style) */
-    .meta-rows {
-      border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9;
-      padding: 12px 0; margin-bottom: 18px;
-      display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;
-    }
-    .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .meta-k { color: var(--muted); font-weight: 500; }
-    .pill-status {
-      font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
-      padding: 2px 9px; border-radius: 999px; background: #ecfdf5; color: var(--emerald);
-    }
+    .step-title { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+    .step-desc { margin: 0 0 18px; font-size: 12.5px; color: var(--muted); }
 
-    /* Form Fields */
-    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-    .m-label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .field-one { margin-bottom: 14px; }
+    .m-label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 5px; }
     .m-input {
-      width: 100%; border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 11px; font-size: 13px; background: #fafafa;
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 13px; background: #fafafa;
     }
     .m-input:focus { outline: none; border-color: var(--black); background: #fff; }
 
-    #profile-map {
-      height: 195px; width: 100%; border-radius: 12px;
-      border: 1px solid var(--border); margin: 10px 0 18px; overflow: hidden;
+    .phone-wrap {
+      display: flex; align-items: center; border: 1px solid var(--border);
+      border-radius: 12px; background: #fafafa; overflow: hidden;
     }
+    .phone-wrap:focus-within { border-color: var(--black); background: #fff; }
+    .phone-prefix {
+      padding: 10px 12px; background: #f1f5f9; color: #475569;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+      border-right: 1px solid var(--border);
+    }
+    .phone-wrap input {
+      border: 0; background: transparent; padding: 10px 12px; font-size: 13px; width: 100%; outline: none;
+    }
+
+    #profile-map {
+      height: 230px; width: 100%; border-radius: 16px;
+      border: 1px solid var(--border); margin: 12px 0 10px; overflow: hidden;
+    }
+
+    /* Review Summary Card (Step 4) */
+    .summary-card {
+      border: 1px solid var(--border); border-radius: 16px; background: #fafafa;
+      padding: 14px 18px; margin-bottom: 18px;
+      display: flex; flex-direction: column; gap: 10px; font-size: 12.5px;
+    }
+    .sum-row { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #eceff3; padding-bottom: 8px; }
+    .sum-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .sum-k { color: var(--muted); font-weight: 500; }
+    .sum-v { font-weight: 600; text-align: right; }
 
     .actions-foot {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding-top: 14px; border-top: 1px solid #f1f5f9;
+      padding-top: 16px; border-top: 1px solid #f1f5f9; margin-top: 8px;
     }
     .btn-outline {
       border: 1px solid var(--border); background: #fff; color: var(--text);
-      border-radius: 10px; padding: 9px 16px; font-size: 12.5px; font-weight: 600;
+      border-radius: 12px; padding: 10px 18px; font-size: 12.5px; font-weight: 600;
       cursor: pointer; text-decoration: none;
     }
     .btn-outline:hover { background: #f8fafc; }
     .btn-black {
       border: 0; background: var(--black); color: #fff;
-      border-radius: 10px; padding: 10px 20px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      border-radius: 12px; padding: 10px 22px; font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
     .btn-black:hover { background: #262626; }
-    .err-box { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 10px; padding: 9px 12px; font-size: 12px; margin-bottom: 12px; }
+    .err-box { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 12px; padding: 9px 12px; font-size: 12px; margin-bottom: 14px; }
     .hidden { display: none !important; }
 
     @media (max-width: 600px) { .field-grid { grid-template-columns: 1fr; } }
@@ -118,48 +133,65 @@
       <div class="pc-title-wrap">
         <div id="avatar-initials" class="avatar-circle">P</div>
         <div>
-          <h1 id="pc-title">Factory &amp; Gate Profile</h1>
-          <div id="pc-sub" class="pc-sub">Complete your details to activate your PartPulse node</div>
+          <h1 id="pc-title">Profile Setup</h1>
+          <div id="pc-sub" class="pc-sub">Complete 4 quick steps to activate your node</div>
         </div>
       </div>
-      <button type="button" id="btn-signout" class="btn-outline" style="padding:6px 12px;font-size:11px;">Sign Out</button>
+      <div style="display:flex;gap:8px;">
+        <a id="btn-back-map" href="/" class="btn-outline hidden" style="padding:6px 12px;font-size:11px;">Map</a>
+        <button type="button" id="btn-signout" class="btn-outline" style="padding:6px 12px;font-size:11px;">Sign Out</button>
+      </div>
     </div>
 
+    <!-- 4-Step Progress Bar -->
     <div class="seg-bar">
-      <div class="seg on"></div>
-      <div class="seg on"></div>
-      <div class="seg on"></div>
+      <div id="seg-1" class="seg on"></div>
+      <div id="seg-2" class="seg"></div>
+      <div id="seg-3" class="seg"></div>
       <div id="seg-4" class="seg"></div>
     </div>
     <div class="seg-labels">
-      <span class="on">Account</span>
-      <span class="on">Details</span>
-      <span class="on">GPS Pin</span>
-      <span id="lbl-4">Active</span>
-    </div>
-
-    <div class="meta-rows">
-      <div class="meta-row">
-        <span class="meta-k">Account</span>
-        <span id="meta-email" class="mono" style="font-size:12px;">New Registration</span>
-      </div>
-      <div class="meta-row">
-        <span class="meta-k">Gate Coordinates</span>
-        <span id="meta-coords" class="mono" style="font-size:12px;">21.1161, 78.9836</span>
-      </div>
-      <div class="meta-row">
-        <span class="meta-k">Node Status</span>
-        <span id="meta-status" class="pill-status">Setup Required</span>
-      </div>
+      <span id="lbl-1" class="on">1. Contact</span>
+      <span id="lbl-2">2. Factory</span>
+      <span id="lbl-3">3. India Map</span>
+      <span id="lbl-4">4. Confirm</span>
     </div>
 
     <div id="err-box" class="err-box hidden"></div>
 
-    <form id="profile-form">
+    <!-- STEP 1: CONTACT & IDENTITY -->
+    <section id="step-1">
+      <h2 class="step-title">Contact Information</h2>
+      <p class="step-desc">Enter your contact details so engineers can call you when a line stops.</p>
+
+      <div class="field-one">
+        <label class="m-label">Your Full Name / Store In-Charge *</label>
+        <input id="f-contact-name" class="m-input" placeholder="e.g. Rajesh Sharma" />
+      </div>
+
+      <div class="field-one">
+        <label class="m-label">Indian WhatsApp / Mobile Number (10 digits) *</label>
+        <div class="phone-wrap">
+          <span class="phone-prefix">+91</span>
+          <input id="f-phone" type="tel" inputmode="numeric" maxlength="10" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="9823012345" />
+        </div>
+      </div>
+
+      <div class="actions-foot">
+        <span></span>
+        <button type="button" id="btn-1-next" class="btn-black">Next: Factory Details →</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: FACTORY DETAILS -->
+    <section id="step-2" class="hidden">
+      <h2 class="step-title">Factory &amp; Business Details</h2>
+      <p class="step-desc">Tell nearby factories and dealers what kind of store you operate.</p>
+
       <div class="field-grid">
         <div>
           <label class="m-label">Factory / Shop Name *</label>
-          <input id="f-name" class="m-input" placeholder="e.g. Vidarbha Precision Stampings" required />
+          <input id="f-name" class="m-input" placeholder="e.g. Vidarbha Precision Works" />
         </div>
         <div>
           <label class="m-label">Business Role *</label>
@@ -171,39 +203,60 @@
         </div>
       </div>
 
-      <div class="field-grid">
-        <div>
-          <label class="m-label">WhatsApp / Contact Phone (10 digits) *</label>
-          <div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:10px;background:#fafafa;overflow:hidden;">
-            <span class="mono" style="padding:9px 10px;background:#f1f5f9;color:#475569;font-size:12px;font-weight:600;border-right:1px solid var(--border);">+91</span>
-            <input id="f-phone" type="tel" inputmode="numeric" maxlength="10" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" style="border:0;background:transparent;padding:9px 11px;font-size:13px;width:100%;outline:none;" placeholder="9823000000" required />
-          </div>
-        </div>
-        <div>
-          <label class="m-label">GSTIN / MIDC Plot No *</label>
-          <input id="f-gst" class="m-input mono" placeholder="27AABCV4291K1Z8" required />
-        </div>
+      <div class="field-one">
+        <label class="m-label">GSTIN / Industrial Plot No (Optional)</label>
+        <input id="f-gst" class="m-input mono" placeholder="27AABCV4291K1Z8" />
       </div>
 
-      <div style="margin-bottom:10px;">
-        <label class="m-label">Full Address &amp; Industrial Zone *</label>
-        <input id="f-addr" class="m-input" placeholder="Plot W-42, MIDC Hingna, Nagpur" required />
+      <div class="actions-foot">
+        <button type="button" id="btn-2-back" class="btn-outline">← Back</button>
+        <button type="button" id="btn-2-next" class="btn-black">Next: Pin Location →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: INDIA MAP PINPOINTING OR ADDRESS -->
+    <section id="step-3" class="hidden">
+      <h2 class="step-title">Pin Your Location in India</h2>
+      <p class="step-desc">Click anywhere on the India map, drag the pin, use GPS, or type your address.</p>
+
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="f-addr" class="m-input" placeholder="Type address (e.g. MIDC Hingna, Nagpur, Maharashtra)" style="flex:1;" />
+        <button type="button" id="btn-geo" class="btn-outline" style="white-space:nowrap;">Find on Map</button>
       </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button type="button" id="btn-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My GPS Location</button>
-        <button type="button" id="btn-geo" class="btn-outline" style="padding:7px 14px;font-size:11px;">Find Address on Map</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="btn-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My Current GPS</button>
+        <span id="meta-coords" class="mono" style="font-size:11px;color:#64748b;">21.11610, 78.98360</span>
       </div>
 
       <div id="profile-map"></div>
+      <div style="font-size:11px;color:#64748b;">Click anywhere on the map or drag the pin to your exact factory gate.</div>
 
       <div class="actions-foot">
-        <a id="btn-back-map" href="/" class="btn-outline hidden">Cancel</a>
-        <div style="margin-left:auto;display:flex;gap:8px;">
-          <button type="submit" id="btn-save" class="btn-black">Save changes &amp; Open Map →</button>
-        </div>
+        <button type="button" id="btn-3-back" class="btn-outline">← Back</button>
+        <button type="button" id="btn-3-next" class="btn-black">Next: Review →</button>
       </div>
-    </form>
+    </section>
+
+    <!-- STEP 4: REVIEW & SAVE TO SERVER -->
+    <section id="step-4" class="hidden">
+      <h2 class="step-title">Review &amp; Activate Node</h2>
+      <p class="step-desc">Confirm your details before saving to the live PartPulse server.</p>
+
+      <div class="summary-card">
+        <div class="sum-row"><span class="sum-k">Contact</span><span id="sum-contact" class="sum-v"></span></div>
+        <div class="sum-row"><span class="sum-k">Mobile</span><span id="sum-phone" class="sum-v mono"></span></div>
+        <div class="sum-row"><span class="sum-k">Factory / Shop</span><span id="sum-factory" class="sum-v"></span></div>
+        <div class="sum-row"><span class="sum-k">Role</span><span id="sum-role" class="sum-v"></span></div>
+        <div class="sum-row"><span class="sum-k">Address</span><span id="sum-addr" class="sum-v"></span></div>
+        <div class="sum-row"><span class="sum-k">GPS Coordinates</span><span id="sum-coords" class="sum-v mono"></span></div>
+      </div>
+
+      <div class="actions-foot">
+        <button type="button" id="btn-4-back" class="btn-outline">← Back</button>
+        <button type="button" id="btn-save" class="btn-black">Save &amp; Open Live Map →</button>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -215,70 +268,95 @@
       window.location.replace("/login/");
     }
 
+    let currentStep = 1;
     let pinLat = 21.1161, pinLng = 78.9836, pinSource = "manual_cluster";
-    const map = new maplibregl.Map({
-      container: "profile-map",
-      style: "https://tiles.openfreemap.org/styles/positron",
-      center: [pinLng, pinLat], zoom: 13
-    });
-    const marker = new maplibregl.Marker({ draggable: true, color: "#0a0a0a" }).setLngLat([pinLng, pinLat]).addTo(map);
-    marker.on("dragend", () => {
-      const ll = marker.getLngLat();
-      setPin(ll.lat, ll.lng, "gps_pin");
-    });
+    let map = null, marker = null;
+
+    const errBox = document.getElementById("err-box");
+    function showErr(m) { errBox.textContent = m; errBox.classList.remove("hidden"); }
+    function clearErr() { errBox.classList.add("hidden"); }
+
+    function initMap() {
+      if (map) { setTimeout(() => map.resize(), 60); return; }
+      map = new maplibregl.Map({
+        container: "profile-map",
+        style: "https://tiles.openfreemap.org/styles/positron",
+        center: [pinLng, pinLat],
+        zoom: 5 // Starts showing India so user can zoom/click anywhere, or geocode/GPS snaps in
+      });
+      map.addControl(new maplibregl.NavigationControl(), "top-right");
+      marker = new maplibregl.Marker({ draggable: true, color: "#111827" }).setLngLat([pinLng, pinLat]).addTo(map);
+      marker.on("dragend", () => {
+        const ll = marker.getLngLat();
+        setPin(ll.lat, ll.lng, "gps_pin");
+      });
+      map.on("click", (e) => {
+        setPin(e.lngLat.lat, e.lngLat.lng, "gps_pin");
+      });
+    }
 
     function setPin(lat, lng, src) {
       pinLat = Number(lat); pinLng = Number(lng); pinSource = src;
       document.getElementById("meta-coords").textContent = `${pinLat.toFixed(5)}, ${pinLng.toFixed(5)} (${src})`;
-      marker.setLngLat([pinLng, pinLat]);
-      map.flyTo({ center: [pinLng, pinLat], zoom: 14 });
+      if (marker) marker.setLngLat([pinLng, pinLat]);
+      if (map) map.flyTo({ center: [pinLng, pinLat], zoom: 14 });
     }
 
-    if (pending?.email) {
-      document.getElementById("meta-email").textContent = pending.email;
-    } else if (pending?.clerk_user_id) {
-      document.getElementById("meta-email").textContent = "Google / Clerk Account";
+    function goStep(step) {
+      clearErr();
+      currentStep = step;
+      [1, 2, 3, 4].forEach(s => {
+        document.getElementById(`step-${s}`).classList.toggle("hidden", s !== step);
+        const seg = document.getElementById(`seg-${s}`);
+        const lbl = document.getElementById(`lbl-${s}`);
+        seg.classList.remove("on", "done");
+        lbl.classList.remove("on");
+        if (s < step) seg.classList.add("done");
+        else if (s === step) { seg.classList.add("on"); lbl.classList.add("on"); }
+      });
+      if (step === 3) initMap();
+      if (step === 4) {
+        document.getElementById("sum-contact").textContent = document.getElementById("f-contact-name").value.trim() || "Store In-Charge";
+        document.getElementById("sum-phone").textContent = `+91-${document.getElementById("f-phone").value.trim()}`;
+        document.getElementById("sum-factory").textContent = document.getElementById("f-name").value.trim();
+        document.getElementById("sum-role").textContent = document.getElementById("f-type").value.toUpperCase();
+        document.getElementById("sum-addr").textContent = document.getElementById("f-addr").value.trim() || "Pinned Location, India";
+        document.getElementById("sum-coords").textContent = `${pinLat.toFixed(5)}, ${pinLng.toFixed(5)}`;
+      }
     }
 
-    // Load existing profile for editing
-    if (existingId) {
-      fetch(`/api/users/${encodeURIComponent(existingId)}`)
-        .then(r => r.ok ? r.json() : null)
-        .then(u => {
-          if (!u) return;
-          document.getElementById("seg-4").classList.add("on");
-          document.getElementById("lbl-4").classList.add("on");
-          document.getElementById("btn-back-map").classList.remove("hidden");
-          document.getElementById("pc-title").textContent = u.factory_name;
-          document.getElementById("avatar-initials").textContent = u.factory_name.slice(0, 2).toUpperCase();
-          document.getElementById("meta-email").textContent = u.email || u.contact_number;
-          document.getElementById("meta-status").textContent = u.location_verified ? "GPS Verified" : "Active";
-          document.getElementById("f-name").value = u.factory_name;
-          document.getElementById("f-type").value = u.node_type;
-          document.getElementById("f-phone").value = (u.contact_number || "").replace(/\D/g, "").slice(-10);
-          document.getElementById("f-gst").value = u.gst_number || "";
-          document.getElementById("f-addr").value = u.address;
-          setPin(u.lat, u.lng, u.location_source || "seeded");
-        });
-    }
+    document.getElementById("btn-1-next").onclick = () => {
+      const ph = document.getElementById("f-phone").value.trim();
+      if (!/^\d{10}$/.test(ph)) return showErr("Please enter a valid 10-digit Indian mobile number.");
+      goStep(2);
+    };
+    document.getElementById("btn-2-back").onclick = () => goStep(1);
+    document.getElementById("btn-2-next").onclick = () => {
+      if (!document.getElementById("f-name").value.trim()) return showErr("Please enter your Factory / Shop Name.");
+      goStep(3);
+    };
+    document.getElementById("btn-3-back").onclick = () => goStep(2);
+    document.getElementById("btn-3-next").onclick = () => {
+      if (!document.getElementById("f-addr").value.trim() && pinSource === "manual_cluster") {
+        return showErr("Please type an address or click on the India map to set your location.");
+      }
+      goStep(4);
+    };
+    document.getElementById("btn-4-back").onclick = () => goStep(3);
 
     document.getElementById("btn-gps").onclick = () => {
-      if (!navigator.geolocation) return;
+      if (!navigator.geolocation) return showErr("Geolocation not supported.");
       navigator.geolocation.getCurrentPosition(
         (pos) => setPin(pos.coords.latitude, pos.coords.longitude, "gps_pin"),
-        () => {
-          const eb = document.getElementById("err-box");
-          eb.textContent = "Allow GPS or drag the map pin onto your factory gate.";
-          eb.classList.remove("hidden");
-        },
+        () => showErr("Allow browser GPS or click/drag on the map."),
         { enableHighAccuracy: true, timeout: 6000 }
       );
     };
 
     document.getElementById("btn-geo").onclick = async () => {
       const q = document.getElementById("f-addr").value.trim() || document.getElementById("f-name").value.trim();
-      if (!q) return;
-      const r = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+      if (!q) return showErr("Type a city or address first.");
+      const r = await fetch(`/api/geocode?q=${encodeURIComponent(q + ", India")}`);
       const g = await r.json();
       setPin(g.lat, g.lng, "geocoded");
     };
@@ -290,49 +368,40 @@
       window.location.href = "/login/";
     };
 
-    document.getElementById("profile-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const eb = document.getElementById("err-box");
-      eb.classList.add("hidden");
+    document.getElementById("btn-save").onclick = async () => {
+      clearErr();
       const btn = document.getElementById("btn-save");
       btn.disabled = true; btn.textContent = "Saving...";
-
       try {
         const body = {
           factory_name: document.getElementById("f-name").value.trim(),
           node_type: document.getElementById("f-type").value,
           contact_number: document.getElementById("f-phone").value.trim(),
           gst_number: document.getElementById("f-gst").value.trim(),
-          address: document.getElementById("f-addr").value.trim(),
+          address: document.getElementById("f-addr").value.trim() || "India Industrial Cluster",
           lat: pinLat, lng: pinLng, location_source: pinSource
         };
 
         let res;
         if (existingId) {
           res = await fetch(`/api/users/${encodeURIComponent(existingId)}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body)
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
           });
         } else if (pending?.email) {
           res = await fetch("/api/auth/signup", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+            method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...body, email: pending.email, password: pending.password })
           });
         } else {
           res = await fetch("/api/users", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+            method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...body, clerk_user_id: pending?.clerk_user_id || null })
           });
         }
 
         if (!res.ok) {
           const d = await res.json().catch(() => ({}));
-          eb.textContent = d.detail || "Could not save profile.";
-          eb.classList.remove("hidden");
-          return;
+          return showErr(d.detail || "Could not save profile.");
         }
         const saved = await res.json();
         sessionStorage.removeItem("partpulse_pending_auth");
@@ -340,9 +409,27 @@
         localStorage.setItem("partpulse_user_name", saved.factory_name);
         window.location.href = "/";
       } finally {
-        btn.disabled = false; btn.textContent = "Save changes & Open Map →";
+        btn.disabled = false; btn.textContent = "Save & Open Live Map →";
       }
     };
+
+    // Pre-fill if editing an existing profile
+    if (existingId) {
+      fetch(`/api/users/${encodeURIComponent(existingId)}`)
+        .then(r => r.ok ? r.json() : null)
+        .then(u => {
+          if (!u) return;
+          document.getElementById("btn-back-map").classList.remove("hidden");
+          document.getElementById("pc-title").textContent = u.factory_name;
+          document.getElementById("avatar-initials").textContent = u.factory_name.slice(0, 2).toUpperCase();
+          document.getElementById("f-name").value = u.factory_name;
+          document.getElementById("f-type").value = u.node_type;
+          document.getElementById("f-phone").value = (u.contact_number || "").replace(/\D/g, "").slice(-10);
+          document.getElementById("f-gst").value = u.gst_number || "";
+          document.getElementById("f-addr").value = u.address;
+          setPin(u.lat, u.lng, u.location_source || "seeded");
+        });
+    }
   </script>
 </body>
 </html>
