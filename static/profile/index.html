@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Factory Profile — PartPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="/typography.css" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --bg: #eef0f3;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --black: #0a0a0a;
+      --accent: #6d28d9;
+      --emerald: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-sans);
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px 16px;
+    }
+
+    /* Floating White Card (Image 2 & 3 style) */
+    .profile-card {
+      width: 100%; max-width: 620px;
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      padding: 28px 30px;
+    }
+
+    .pc-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .pc-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .avatar-circle {
+      width: 40px; height: 40px; border-radius: 999px;
+      background: var(--black); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-weight: 700; font-size: 15px;
+    }
+    .pc-head h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .pc-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* 4-Segment Progress Bar (Image 2 style) */
+    .seg-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
+    .seg { height: 4px; border-radius: 999px; background: #e2e8f0; }
+    .seg.on { background: var(--black); }
+    .seg-labels {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      font-size: 11px; color: var(--muted); margin-bottom: 20px;
+    }
+    .seg-labels span.on { color: var(--text); font-weight: 600; }
+
+    /* Key-Value Info Rows (Image 2 style) */
+    .meta-rows {
+      border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9;
+      padding: 12px 0; margin-bottom: 18px;
+      display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;
+    }
+    .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .meta-k { color: var(--muted); font-weight: 500; }
+    .pill-status {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+      padding: 2px 9px; border-radius: 999px; background: #ecfdf5; color: var(--emerald);
+    }
+
+    /* Form Fields */
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .m-label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    .m-input {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 13px; background: #fafafa;
+    }
+    .m-input:focus { outline: none; border-color: var(--black); background: #fff; }
+
+    #profile-map {
+      height: 195px; width: 100%; border-radius: 12px;
+      border: 1px solid var(--border); margin: 10px 0 18px; overflow: hidden;
+    }
+
+    .actions-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 14px; border-top: 1px solid #f1f5f9;
+    }
+    .btn-outline {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 10px; padding: 9px 16px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; text-decoration: none;
+    }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-black {
+      border: 0; background: var(--black); color: #fff;
+      border-radius: 10px; padding: 10px 20px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-black:hover { background: #262626; }
+    .err-box { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 10px; padding: 9px 12px; font-size: 12px; margin-bottom: 12px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) { .field-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="profile-card">
+    <div class="pc-head">
+      <div class="pc-title-wrap">
+        <div id="avatar-initials" class="avatar-circle">P</div>
+        <div>
+          <h1 id="pc-title">Factory &amp; Gate Profile</h1>
+          <div id="pc-sub" class="pc-sub">Complete your details to activate your PartPulse node</div>
+        </div>
+      </div>
+      <button type="button" id="btn-signout" class="btn-outline" style="padding:6px 12px;font-size:11px;">Sign Out</button>
+    </div>
+
+    <div class="seg-bar">
+      <div class="seg on"></div>
+      <div class="seg on"></div>
+      <div class="seg on"></div>
+      <div id="seg-4" class="seg"></div>
+    </div>
+    <div class="seg-labels">
+      <span class="on">Account</span>
+      <span class="on">Details</span>
+      <span class="on">GPS Pin</span>
+      <span id="lbl-4">Active</span>
+    </div>
+
+    <div class="meta-rows">
+      <div class="meta-row">
+        <span class="meta-k">Account</span>
+        <span id="meta-email" class="mono" style="font-size:12px;">New Registration</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-k">Gate Coordinates</span>
+        <span id="meta-coords" class="mono" style="font-size:12px;">21.1161, 78.9836</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-k">Node Status</span>
+        <span id="meta-status" class="pill-status">Setup Required</span>
+      </div>
+    </div>
+
+    <div id="err-box" class="err-box hidden"></div>
+
+    <form id="profile-form">
+      <div class="field-grid">
+        <div>
+          <label class="m-label">Factory / Shop Name *</label>
+          <input id="f-name" class="m-input" placeholder="e.g. Vidarbha Precision Stampings" required />
+        </div>
+        <div>
+          <label class="m-label">Business Role *</label>
+          <select id="f-type" class="m-input">
+            <option value="factory">Factory (Store)</option>
+            <option value="dealer">Spare Parts Dealer</option>
+            <option value="repair_shop">Repair Shop</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label class="m-label">WhatsApp / Contact Phone *</label>
+          <input id="f-phone" class="m-input" placeholder="+91-98230-00000" required />
+        </div>
+        <div>
+          <label class="m-label">GSTIN / MIDC Plot No *</label>
+          <input id="f-gst" class="m-input mono" placeholder="27AABCV4291K1Z8" required />
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label class="m-label">Full Address &amp; Industrial Zone *</label>
+        <input id="f-addr" class="m-input" placeholder="Plot W-42, MIDC Hingna, Nagpur" required />
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="btn-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My GPS Location</button>
+        <button type="button" id="btn-geo" class="btn-outline" style="padding:7px 14px;font-size:11px;">Find Address on Map</button>
+      </div>
+
+      <div id="profile-map"></div>
+
+      <div class="actions-foot">
+        <a id="btn-back-map" href="/" class="btn-outline hidden">Cancel</a>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button type="submit" id="btn-save" class="btn-black">Save changes &amp; Open Map →</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const existingId = localStorage.getItem("partpulse_user_id");
+    const pendingRaw = sessionStorage.getItem("partpulse_pending_auth");
+    const pending = pendingRaw ? JSON.parse(pendingRaw) : null;
+
+    if (!existingId && !pending) {
+      window.location.replace("/login/");
+    }
+
+    let pinLat = 21.1161, pinLng = 78.9836, pinSource = "manual_cluster";
+    const map = new maplibregl.Map({
+      container: "profile-map",
+      style: "https://tiles.openfreemap.org/styles/positron",
+      center: [pinLng, pinLat], zoom: 13
+    });
+    const marker = new maplibregl.Marker({ draggable: true, color: "#0a0a0a" }).setLngLat([pinLng, pinLat]).addTo(map);
+    marker.on("dragend", () => {
+      const ll = marker.getLngLat();
+      setPin(ll.lat, ll.lng, "gps_pin");
+    });
+
+    function setPin(lat, lng, src) {
+      pinLat = Number(lat); pinLng = Number(lng); pinSource = src;
+      document.getElementById("meta-coords").textContent = `${pinLat.toFixed(5)}, ${pinLng.toFixed(5)} (${src})`;
+      marker.setLngLat([pinLng, pinLat]);
+      map.flyTo({ center: [pinLng, pinLat], zoom: 14 });
+    }
+
+    if (pending?.email) {
+      document.getElementById("meta-email").textContent = pending.email;
+    } else if (pending?.clerk_user_id) {
+      document.getElementById("meta-email").textContent = "Google / Clerk Account";
+    }
+
+    // Load existing profile for editing
+    if (existingId) {
+      fetch(`/api/users/${encodeURIComponent(existingId)}`)
+        .then(r => r.ok ? r.json() : null)
+        .then(u => {
+          if (!u) return;
+          document.getElementById("seg-4").classList.add("on");
+          document.getElementById("lbl-4").classList.add("on");
+          document.getElementById("btn-back-map").classList.remove("hidden");
+          document.getElementById("pc-title").textContent = u.factory_name;
+          document.getElementById("avatar-initials").textContent = u.factory_name.slice(0, 2).toUpperCase();
+          document.getElementById("meta-email").textContent = u.email || u.contact_number;
+          document.getElementById("meta-status").textContent = u.location_verified ? "GPS Verified" : "Active";
+          document.getElementById("f-name").value = u.factory_name;
+          document.getElementById("f-type").value = u.node_type;
+          document.getElementById("f-phone").value = u.contact_number;
+          document.getElementById("f-gst").value = u.gst_number || "";
+          document.getElementById("f-addr").value = u.address;
+          setPin(u.lat, u.lng, u.location_source || "seeded");
+        });
+    }
+
+    document.getElementById("btn-gps").onclick = () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setPin(pos.coords.latitude, pos.coords.longitude, "gps_pin"),
+        () => {
+          const eb = document.getElementById("err-box");
+          eb.textContent = "Allow GPS or drag the map pin onto your factory gate.";
+          eb.classList.remove("hidden");
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    };
+
+    document.getElementById("btn-geo").onclick = async () => {
+      const q = document.getElementById("f-addr").value.trim() || document.getElementById("f-name").value.trim();
+      if (!q) return;
+      const r = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+      const g = await r.json();
+      setPin(g.lat, g.lng, "geocoded");
+    };
+
+    document.getElementById("btn-signout").onclick = () => {
+      localStorage.removeItem("partpulse_user_id");
+      localStorage.removeItem("partpulse_user_name");
+      sessionStorage.removeItem("partpulse_pending_auth");
+      window.location.href = "/login/";
+    };
+
+    document.getElementById("profile-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const eb = document.getElementById("err-box");
+      eb.classList.add("hidden");
+      const btn = document.getElementById("btn-save");
+      btn.disabled = true; btn.textContent = "Saving...";
+
+      try {
+        const body = {
+          factory_name: document.getElementById("f-name").value.trim(),
+          node_type: document.getElementById("f-type").value,
+          contact_number: document.getElementById("f-phone").value.trim(),
+          gst_number: document.getElementById("f-gst").value.trim(),
+          address: document.getElementById("f-addr").value.trim(),
+          lat: pinLat, lng: pinLng, location_source: pinSource
+        };
+
+        let res;
+        if (existingId) {
+          res = await fetch(`/api/users/${encodeURIComponent(existingId)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+        } else if (pending?.email) {
+          res = await fetch("/api/auth/signup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...body, email: pending.email, password: pending.password })
+          });
+        } else {
+          res = await fetch("/api/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...body, clerk_user_id: pending?.clerk_user_id || null })
+          });
+        }
+
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          eb.textContent = d.detail || "Could not save profile.";
+          eb.classList.remove("hidden");
+          return;
+        }
+        const saved = await res.json();
+        sessionStorage.removeItem("partpulse_pending_auth");
+        localStorage.setItem("partpulse_user_id", saved.id);
+        localStorage.setItem("partpulse_user_name", saved.factory_name);
+        window.location.href = "/";
+      } finally {
+        btn.disabled = false; btn.textContent = "Save changes & Open Map →";
+      }
+    };
+  </script>
+</body>
+</html>

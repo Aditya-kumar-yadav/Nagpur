@@ -326,7 +326,10 @@
         </div>
 
         <a href="/upload/" class="pill-btn dark"><span class="rb-shiny">+ Upload Stock</span></a>
-        <a id="auth-nav-pill" href="/login/" class="pill-btn">Account</a>
+        <a id="auth-nav-pill" href="/profile/" class="pill-btn" title="Factory Profile" style="padding:5px 12px 5px 6px;">
+          <span id="profile-avatar" style="width:26px;height:26px;border-radius:999px;background:#0a0a0a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">P</span>
+          <span id="profile-label">Profile</span>
+        </a>
         <button type="button" id="btn-top-logout" class="pill-btn" title="Sign Out">Sign Out</button>
       </div>
     </div>
@@ -561,9 +564,8 @@
       menuDrawer.classList.remove("open");
       const savedName = localStorage.getItem("partpulse_user_name");
     if (savedName) {
-      const pill = document.getElementById("auth-nav-pill");
-      pill.textContent = savedName;
-      pill.title = "Manage Factory Account";
+      document.getElementById("profile-label").textContent = savedName;
+      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");
@@ -578,9 +580,8 @@
       menuDrawer.classList.remove("open");
       const savedName = localStorage.getItem("partpulse_user_name");
     if (savedName) {
-      const pill = document.getElementById("auth-nav-pill");
-      pill.textContent = savedName;
-      pill.title = "Manage Factory Account";
+      document.getElementById("profile-label").textContent = savedName;
+      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");
@@ -598,9 +599,8 @@
       originLatEl.value = la; originLngEl.value = ln;
       const savedName = localStorage.getItem("partpulse_user_name");
     if (savedName) {
-      const pill = document.getElementById("auth-nav-pill");
-      pill.textContent = savedName;
-      pill.title = "Manage Factory Account";
+      document.getElementById("profile-label").textContent = savedName;
+      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");
@@ -775,9 +775,8 @@
 
     const savedName = localStorage.getItem("partpulse_user_name");
     if (savedName) {
-      const pill = document.getElementById("auth-nav-pill");
-      pill.textContent = savedName;
-      pill.title = "Manage Factory Account";
+      document.getElementById("profile-label").textContent = savedName;
+      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");

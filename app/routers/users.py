@@ -197,6 +197,45 @@ async def create_user(payload: NewOwnerIn, db: AsyncSession = Depends(get_db)):
     return out
 
 
+@router.get("/api/users/{user_id}", response_model=UserNodeOut)
+async def get_user_by_id(user_id: str, db: AsyncSession = Depends(get_db)):
+    node = (await db.execute(select(UserNode).where(UserNode.id == user_id))).scalar_one_or_none()
+    if not node:
+        raise HTTPException(status_code=404, detail="User node not found")
+    out = UserNodeOut.model_validate(node)
+    out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    return out
+
+
+@router.put("/api/users/{user_id}", response_model=UserNodeOut)
+async def update_user_profile(
+    user_id: str,
+    payload: NewOwnerIn,
+    db: AsyncSession = Depends(get_db),
+):
+    node = (await db.execute(select(UserNode).where(UserNode.id == user_id))).scalar_one_or_none()
+    if not node:
+        raise HTTPException(status_code=404, detail="User node not found")
+
+    node.factory_name = payload.factory_name
+    node.node_type = payload.node_type
+    node.contact_number = payload.contact_number
+    node.gst_number = payload.gst_number
+    node.address = payload.address or node.address
+    node.lat = payload.lat
+    node.lng = payload.lng
+    node.location_source = payload.location_source
+    node.location_verified = payload.location_source in ("gps_pin", "geocoded")
+
+    await sync_postgres_point(db, node.id, node.lat, node.lng)
+    await db.commit()
+    await db.refresh(node)
+
+    out = UserNodeOut.model_validate(node)
+    out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    return out
+
+
 @router.patch("/api/users/{user_id}/location", response_model=UserNodeOut)
 async def update_user_location(
     user_id: str,

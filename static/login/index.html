@@ -310,10 +310,9 @@
       if (obMap) obMap.flyTo({ center: [pinLng, pinLat], zoom: 14 });
     }
 
-    function openUnescapableOnboarding(creds) {
-      pendingCreds = creds;
-      document.getElementById("onboard-lock").classList.remove("hidden");
-      initObMap();
+    function openProfilePage(creds) {
+      sessionStorage.setItem("partpulse_pending_auth", JSON.stringify(creds));
+      window.location.href = "/profile/";
     }
 
     document.getElementById("ob-gps").onclick = () => {
@@ -357,10 +356,10 @@
       finishAuth(await res.json());
     };
 
-    // Email Sign Up Step 1 -> Unescapable Step 2 Div
+    // Email Sign Up Step 1 -> Separate /profile/ Floating Card Page
     document.getElementById("signup-step1-form").onsubmit = (e) => {
       e.preventDefault(); clearErr();
-      openUnescapableOnboarding({
+      openProfilePage({
         email: document.getElementById("su-email").value.trim(),
         password: document.getElementById("su-pass").value
       });
@@ -446,7 +445,7 @@
           if (data.user && data.user.id) {
             finishAuth(data.user);
           } else {
-            openUnescapableOnboarding({ clerk_user_id: data.clerk_user_id });
+            openProfilePage({ clerk_user_id: data.clerk_user_id });
           }
           return;
         }
@@ -454,7 +453,7 @@
       const r = await fetch(`/api/users/by-clerk/${encodeURIComponent(clerkInst.user.id)}`);
       const existing = await r.json();
       if (existing && existing.id) finishAuth(existing);
-      else openUnescapableOnboarding({ clerk_user_id: clerkInst.user.id });
+      else openProfilePage({ clerk_user_id: clerkInst.user.id });
     }
 
     window.addEventListener("load", async () => {
