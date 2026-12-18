@@ -1,4 +1,5 @@
 import math
+from datetime import datetime
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -143,6 +144,7 @@ class SearchResultItem(BaseModel):
     quantity: int
     is_exact_match: bool
     straight_km: float
+    created_at: datetime | None = None
 
 
 class SearchResponse(BaseModel):

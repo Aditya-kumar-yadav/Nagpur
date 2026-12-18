@@ -326,7 +326,8 @@
         </div>
 
         <a href="/upload/" class="pill-btn dark"><span class="rb-shiny">+ Upload Stock</span></a>
-        <a id="auth-nav-pill" href="/login/" class="pill-btn">Sign In</a>
+        <a id="auth-nav-pill" href="/login/" class="pill-btn">Account</a>
+        <button type="button" id="btn-top-logout" class="pill-btn" title="Sign Out">Sign Out</button>
       </div>
     </div>
 
@@ -458,6 +459,18 @@
   </div>
 
   <script>
+    if (!localStorage.getItem("partpulse_user_id")) {
+      window.location.replace("/login/");
+    }
+    function formatAgo(iso) {
+      if (!iso) return "Listed recently";
+      const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+      if (mins < 1) return "Added just now";
+      if (mins < 60) return `Added ${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `Added ${hrs}h ago`;
+      return `Added ${Math.floor(hrs / 24)}d ago`;
+    }
     function partSvg(category, size = 34) {
       const c = (category || "").toLowerCase();
       if (c.includes("bearing")) return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.2"><circle cx="32" cy="32" r="24" fill="#e2e8f0"/><circle cx="32" cy="32" r="11" fill="#fff"/><circle cx="32" cy="14" r="3" fill="#0f172a"/><circle cx="32" cy="50" r="3" fill="#0f172a"/><circle cx="14" cy="32" r="3" fill="#0f172a"/><circle cx="50" cy="32" r="3" fill="#0f172a"/></svg>`;
@@ -552,6 +565,11 @@
       pill.textContent = savedName;
       pill.title = "Manage Factory Account";
     }
+    document.getElementById("btn-top-logout").onclick = () => {
+      localStorage.removeItem("partpulse_user_id");
+      localStorage.removeItem("partpulse_user_name");
+      window.location.href = "/login/";
+    };
     loadParts();
     });
     document.querySelectorAll("[data-node]").forEach(b => b.onclick = () => {
@@ -564,6 +582,11 @@
       pill.textContent = savedName;
       pill.title = "Manage Factory Account";
     }
+    document.getElementById("btn-top-logout").onclick = () => {
+      localStorage.removeItem("partpulse_user_id");
+      localStorage.removeItem("partpulse_user_name");
+      window.location.href = "/login/";
+    };
     loadParts();
     });
 
@@ -579,6 +602,11 @@
       pill.textContent = savedName;
       pill.title = "Manage Factory Account";
     }
+    document.getElementById("btn-top-logout").onclick = () => {
+      localStorage.removeItem("partpulse_user_id");
+      localStorage.removeItem("partpulse_user_name");
+      window.location.href = "/login/";
+    };
     loadParts();
     };
 
@@ -722,11 +750,15 @@
         .setLngLat([item.lng, item.lat])
         .setHTML(`
           <div style="font-size:12px;">
-            <div style="font-weight:700;margin-bottom:2px;">${item.factory_name}</div>
-            <div style="font-size:11px;color:#64748b;margin-bottom:8px;">${item.canonical_sku} • Qty ${item.quantity} • ${route.duration_minutes} min</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px;">
+              <span style="font-weight:700;">${item.factory_name}</span>
+              ${item.location_verified ? '<span style="color:#059669;font-size:10px;font-weight:700;">✓ Verified</span>' : ''}
+            </div>
+            <div style="font-size:11px;color:#64748b;margin-bottom:4px;">${item.canonical_sku} • Qty ${item.quantity} • ${route.duration_minutes} min</div>
+            <div class="mono" style="font-size:10px;color:#059669;margin-bottom:8px;">${formatAgo(item.created_at)}</div>
             <div style="display:flex;gap:6px;">
-              <a href="tel:${item.contact_number}" style="flex:1;text-align:center;background:#059669;color:#fff;padding:5px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Call</a>
-              <a href="${gmaps}" target="_blank" style="flex:1;text-align:center;background:#0a0a0a;color:#fff;padding:5px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Go Now</a>
+              <a href="tel:${item.contact_number}" style="flex:1;text-align:center;background:#059669;color:#fff;padding:6px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Call Now</a>
+              <a href="${gmaps}" target="_blank" style="flex:1;text-align:center;background:#0a0a0a;color:#fff;padding:6px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Go Now</a>
             </div>
           </div>
         `).addTo(map);
@@ -747,6 +779,11 @@
       pill.textContent = savedName;
       pill.title = "Manage Factory Account";
     }
+    document.getElementById("btn-top-logout").onclick = () => {
+      localStorage.removeItem("partpulse_user_id");
+      localStorage.removeItem("partpulse_user_name");
+      window.location.href = "/login/";
+    };
     loadParts();
   </script>
 </body>

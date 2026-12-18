@@ -1,8 +1,13 @@
 import uuid
-from sqlalchemy import Float, ForeignKey, Integer, String, Text
+from datetime import datetime, timezone
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 def new_uuid() -> str:
@@ -68,5 +73,6 @@ class SparePart(Base):
     extraction_model: Mapped[str] = mapped_column(String(80), default="rapidfuzz-hybrid")
     raw_json_payload: Mapped[str] = mapped_column(Text, default="{}")
     image_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     owner: Mapped["UserNode"] = relationship(back_populates="parts")

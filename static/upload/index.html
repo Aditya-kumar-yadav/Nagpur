@@ -634,6 +634,9 @@ unknown hydraulic gasket 44mm qty 3</textarea>
   </div>
 
   <script>
+    if (!localStorage.getItem("partpulse_user_id")) {
+      window.location.replace("/login/");
+    }
     let mode = "file"; // "file" | "text"
     let selectedFile = null;
     let extractedItems = [];

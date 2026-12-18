@@ -10,15 +10,20 @@
   <link href="/typography.css" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script
+    async
+    crossorigin="anonymous"
+    data-clerk-publishable-key="pk_test_cHJvdWQtc25hcHBlci0xNzcyLmNsZXJrLmFjY291bnRzLmRldiQ"
+    src="https://proud-snapper-1772.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js"
+    type="text/javascript"
+  ></script>
   <style>
     :root {
       --bg: #eceef1;
-      --card: #ffffff;
       --border: #e5e7eb;
       --text: #0f172a;
       --muted: #64748b;
       --black: #0a0a0a;
-      --emerald: #059669;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,91 +33,52 @@
       display: flex; align-items: center; justify-content: center;
       padding: 20px;
     }
-
-    /* Split-Screen Auth Shell (Images 1, 2, 3) */
     .auth-shell {
       width: 100%; max-width: 1060px; min-height: 620px;
       background: #fff; border-radius: 24px; border: 1px solid #e2e8f0;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
       display: grid; grid-template-columns: 1fr 1.12fr; overflow: hidden;
     }
-
-    /* Left Visual Halftone / Dot-Matrix Panel */
     .visual-pane {
-      position: relative;
-      background-color: #f8fafc;
+      position: relative; background-color: #f8fafc;
       background-image: radial-gradient(#cbd5e1 1.4px, transparent 1.4px);
-      background-size: 14px 14px;
-      padding: 32px;
+      background-size: 14px 14px; padding: 32px;
       display: flex; flex-direction: column; justify-content: space-between;
-      border-right: 1px solid #f1f5f9;
-      overflow: hidden;
+      border-right: 1px solid #f1f5f9; overflow: hidden;
     }
     .visual-pane::after {
       content: ""; position: absolute; inset: 0; pointer-events: none;
       background: radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 20%, rgba(248,250,252,0.88) 85%);
     }
-    .vp-brand {
-      position: relative; z-index: 2; display: flex; align-items: center; gap: 10px;
-      text-decoration: none; color: inherit;
-    }
-    .vp-logo {
-      width: 32px; height: 32px; border-radius: 9px; background: var(--black); color: #fff;
-      display: flex; align-items: center; justify-content: center; font-weight: 700;
-    }
+    .vp-brand { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+    .vp-logo { width: 32px; height: 32px; border-radius: 9px; background: var(--black); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
     .floating-preview {
-      position: relative; z-index: 2;
-      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
-      border: 1px solid var(--border); border-radius: 16px;
-      padding: 18px; box-shadow: 0 18px 40px rgba(15,23,42,0.10);
-      margin: 24px 0;
+      position: relative; z-index: 2; background: rgba(255,255,255,0.96);
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      box-shadow: 0 18px 40px rgba(15,23,42,0.10); margin: 24px 0;
     }
-    .fp-tabs { display: flex; gap: 14px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
-    .fp-tab.on { color: var(--black); border-bottom: 2px solid var(--black); padding-bottom: 9px; margin-bottom: -11px; }
     .fp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .fp-chip {
-      border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px;
-      font-family: var(--font-mono); font-size: 10.5px; background: #f8fafc; color: #334155;
-    }
+    .fp-chip { border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px; font-family: var(--font-mono); font-size: 10.5px; background: #f8fafc; color: #334155; }
     .vp-foot { position: relative; z-index: 2; }
     .vp-foot h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; }
     .vp-foot p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 
-    /* Right Auth Panel */
-    .form-pane {
-      padding: 30px 34px; display: flex; flex-direction: column; justify-content: center;
-      overflow-y: auto; max-height: 92vh;
-    }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .form-pane { padding: 28px 34px; display: flex; flex-direction: column; justify-content: center; overflow-y: auto; max-height: 92vh; }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 8px; flex-wrap: wrap; }
     .auth-tabs { display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 10px; }
-    .auth-tab {
-      border: 0; background: transparent; padding: 7px 16px; border-radius: 8px;
-      font-size: 12px; font-weight: 600; color: #475569; cursor: pointer;
-    }
+    .auth-tab { border: 0; background: transparent; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
     .auth-tab.active { background: #fff; color: var(--black); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 
     .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
     .m-label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 4px; }
-    .m-input {
-      width: 100%; border: 1px solid var(--border); border-radius: 10px;
-      padding: 9px 11px; font-size: 13px; background: #fafafa;
-    }
+    .m-input { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 13px; background: #fafafa; }
     .m-input:focus { outline: none; border-color: var(--black); background: #fff; }
-    .btn-black {
-      border: 0; background: var(--black); color: #fff; border-radius: 999px;
-      padding: 11px 22px; font-size: 13px; font-weight: 600; cursor: pointer;
-    }
+    .btn-black { border: 0; background: var(--black); color: #fff; border-radius: 999px; padding: 11px 22px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-black:hover { background: #262626; }
-    .btn-outline {
-      border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 999px;
-      padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
-    }
+    .btn-outline { border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
     .btn-outline:hover { background: #f8fafc; }
-    .err-box {
-      border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c;
-      border-radius: 10px; padding: 9px 12px; font-size: 12px; margin-bottom: 12px;
-    }
-    #signup-map { height: 165px; width: 100%; border-radius: 12px; border: 1px solid var(--border); margin: 8px 0 12px; overflow: hidden; }
+    .err-box { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 10px; padding: 9px 12px; font-size: 12px; margin-bottom: 12px; }
+    #signup-map, #clerk-onboard-map { height: 165px; width: 100%; border-radius: 12px; border: 1px solid var(--border); margin: 8px 0 12px; overflow: hidden; }
     .hidden { display: none !important; }
 
     @media (max-width: 860px) {
@@ -123,65 +89,77 @@
 </head>
 <body>
   <div class="auth-shell">
-    <!-- LEFT VISUAL PANEL -->
     <section class="visual-pane">
-      <a href="/" class="vp-brand">
+      <div class="vp-brand">
         <div class="vp-logo">P</div>
         <div>
           <div style="font-weight:700;font-size:14px;">PARTPULSE</div>
           <div style="font-size:10px;color:#64748b;letter-spacing:0.06em;">NAGPUR MIDC EXCHANGE</div>
         </div>
-      </a>
+      </div>
 
       <div class="floating-preview">
-        <div class="fp-tabs">
-          <span class="fp-tab on">Emergency Search</span>
-          <span class="fp-tab" style="color:#94a3b8;">Stock Upload</span>
-        </div>
-        <div style="font-size:13px;color:#334155;line-height:1.5;">
-          Create a factory or dealer account in 20 seconds, pin your gate on the map, and let nearby stopped lines find your spare stock immediately.
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">How It Works</div>
+        <div style="font-size:12.5px;color:#334155;line-height:1.5;">
+          1. Sign in with Google (Clerk) or Email &amp; Password.<br/>
+          2. Pin your Factory / Shop GPS location once.<br/>
+          3. Upload part photos or Excel sheets — nearby buyers see your timestamped stock and can <strong>Call Now</strong> or route to your gate.
         </div>
         <div class="fp-chips">
-          <span class="fp-chip">No Approval Wait</span>
-          <span class="fp-chip">1-Click GPS Pin</span>
-          <span class="fp-chip" style="color:#059669;border-color:#a7f3d0;background:#ecfdf5;">Instant Live Map</span>
+          <span class="fp-chip">Google / Email Auth</span>
+          <span class="fp-chip">GPS Pin Verified</span>
+          <span class="fp-chip" style="color:#059669;border-color:#a7f3d0;background:#ecfdf5;">Live Timestamp</span>
         </div>
       </div>
 
       <div class="vp-foot">
         <h2>One Click Away from<br />Zero Line Downtime</h2>
-        <p>Anyone can browse the map freely, or sign in to manage your factory stock.</p>
+        <p>Sign in to access the MIDC spare-part map and upload stock.</p>
       </div>
     </section>
 
-    <!-- RIGHT AUTH PANEL -->
     <section class="form-pane">
       <div class="top-bar">
         <div class="auth-tabs">
           <button type="button" id="tab-signin" class="auth-tab active">Sign In</button>
           <button type="button" id="tab-signup" class="auth-tab">Sign Up</button>
+          <button type="button" id="tab-clerk" class="auth-tab">Google (Clerk)</button>
         </div>
-        <a href="/" class="btn-outline" style="font-size:11px;padding:6px 12px;">Continue Without Login →</a>
       </div>
 
       <div id="err-box" class="err-box hidden"></div>
 
-      <!-- LOGGED IN SUMMARY -->
-      <div id="logged-in-box" class="hidden" style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:16px;padding:20px;">
-        <div style="font-size:11px;font-weight:700;color:#047857;text-transform:uppercase;">Signed In</div>
-        <h2 id="li-name" style="margin:6px 0 4px;font-size:20px;"></h2>
-        <div id="li-meta" class="mono" style="font-size:11px;color:#065f46;margin-bottom:14px;"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <a href="/" class="btn-black" style="text-decoration:none;">Open Live Map →</a>
-          <a href="/upload/" class="btn-outline">Upload Stock</a>
-          <button type="button" id="btn-logout" class="btn-outline">Sign Out</button>
+      <!-- CLERK GOOGLE OAUTH WIDGET -->
+      <div id="clerk-pane" class="hidden">
+        <div id="clerk-mount">
+          <div style="padding:20px;text-align:center;font-size:12px;color:#64748b;">Loading Clerk Google Sign-In...</div>
         </div>
       </div>
 
-      <!-- SIGN IN FORM -->
+      <!-- CLERK POST-GOOGLE FACTORY SETUP -->
+      <form id="clerk-onboard-form" class="hidden">
+        <h2 style="margin:0 0 4px;font-size:20px;">Complete Your Factory Details</h2>
+        <p style="margin:0 0 12px;font-size:12px;color:#64748b;">Signed in with Clerk. Pin your factory location once to continue.</p>
+        <div class="field-grid">
+          <div><label class="m-label">Factory / Shop Name *</label><input id="co-name" class="m-input" required /></div>
+          <div><label class="m-label">Role *</label><select id="co-type" class="m-input"><option value="factory">Factory (Store)</option><option value="dealer">Spare Dealer</option><option value="repair_shop">Repair Shop</option></select></div>
+        </div>
+        <div class="field-grid">
+          <div><label class="m-label">WhatsApp / Phone *</label><input id="co-phone" class="m-input" placeholder="+91-98230-00000" required /></div>
+          <div><label class="m-label">Address / Plot *</label><input id="co-addr" class="m-input" placeholder="Plot W-42, MIDC Hingna" required /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" id="co-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My GPS Location</button>
+          <span id="co-readout" class="mono" style="font-size:11px;color:#64748b;">21.1161, 78.9836</span>
+        </div>
+        <div id="clerk-onboard-map"></div>
+        <button type="submit" class="btn-black" style="width:100%;">Save Factory &amp; Open Map →</button>
+      </form>
+
+      <!-- STANDARD SIGN IN FORM -->
       <form id="signin-form">
         <h1 style="margin:0 0 4px;font-size:24px;">Welcome back!</h1>
-        <p style="margin:0 0 18px;font-size:13px;color:#64748b;">Sign in to manage your factory location and spare inventory.</p>
+        <p style="margin:0 0 16px;font-size:13px;color:#64748b;">Sign in to open the live MIDC spare-part map.</p>
 
         <div style="margin-bottom:12px;">
           <label class="m-label">Email</label>
@@ -192,124 +170,111 @@
           <input id="si-pass" type="password" class="m-input" placeholder="••••••••" required />
         </div>
 
-        <button type="submit" id="btn-signin" class="btn-black" style="width:100%;">Sign In</button>
+        <button type="submit" class="btn-black" style="width:100%;">Sign In →</button>
         <p style="text-align:center;font-size:12px;color:#64748b;margin-top:14px;">
-          Don&apos;t have an account? <button type="button" id="go-signup" style="border:0;background:none;font-weight:700;cursor:pointer;text-decoration:underline;">Sign Up</button>
+          New factory? <button type="button" id="go-signup" style="border:0;background:none;font-weight:700;cursor:pointer;text-decoration:underline;">Create an Account</button>
         </p>
       </form>
 
-      <!-- SIGN UP + FACTORY LOCATION FORM -->
+      <!-- STANDARD SIGN UP + FACTORY LOCATION FORM -->
       <form id="signup-form" class="hidden">
         <h1 style="margin:0 0 4px;font-size:22px;">Create an Account</h1>
-        <p style="margin:0 0 14px;font-size:12px;color:#64748b;">Enter your login and factory gate location.</p>
+        <p style="margin:0 0 12px;font-size:12px;color:#64748b;">Set up your login and factory gate location.</p>
 
         <div class="field-grid">
-          <div>
-            <label class="m-label">Email *</label>
-            <input id="su-email" type="email" class="m-input" placeholder="you@factory.in" required />
-          </div>
-          <div>
-            <label class="m-label">Password *</label>
-            <input id="su-pass" type="password" class="m-input" placeholder="Min 4 chars" minlength="4" required />
-          </div>
+          <div><label class="m-label">Email *</label><input id="su-email" type="email" class="m-input" placeholder="you@factory.in" required /></div>
+          <div><label class="m-label">Password *</label><input id="su-pass" type="password" class="m-input" placeholder="Min 4 chars" minlength="4" required /></div>
         </div>
-
         <div class="field-grid">
-          <div>
-            <label class="m-label">Factory / Shop Name *</label>
-            <input id="su-name" class="m-input" placeholder="Vidarbha Precision Works" required />
-          </div>
-          <div>
-            <label class="m-label">Role *</label>
-            <select id="su-type" class="m-input">
-              <option value="factory">Factory (Store)</option>
-              <option value="dealer">Spare Parts Dealer</option>
-              <option value="repair_shop">Repair Shop</option>
-            </select>
-          </div>
+          <div><label class="m-label">Factory / Shop Name *</label><input id="su-name" class="m-input" placeholder="Vidarbha Precision Works" required /></div>
+          <div><label class="m-label">Role *</label><select id="su-type" class="m-input"><option value="factory">Factory (Store)</option><option value="dealer">Spare Parts Dealer</option><option value="repair_shop">Repair Shop</option></select></div>
         </div>
-
         <div class="field-grid">
-          <div>
-            <label class="m-label">WhatsApp / Phone *</label>
-            <input id="su-phone" class="m-input" placeholder="+91-98230-00000" required />
-          </div>
-          <div>
-            <label class="m-label">Address / MIDC Plot *</label>
-            <input id="su-addr" class="m-input" placeholder="Plot W-42, MIDC Hingna" required />
-          </div>
+          <div><label class="m-label">WhatsApp / Phone *</label><input id="su-phone" class="m-input" placeholder="+91-98230-00000" required /></div>
+          <div><label class="m-label">Address / MIDC Plot *</label><input id="su-addr" class="m-input" placeholder="Plot W-42, MIDC Hingna" required /></div>
         </div>
-
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button type="button" id="btn-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My GPS Location</button>
           <button type="button" id="btn-geo" class="btn-outline" style="padding:7px 14px;font-size:11px;">Find Address on Map</button>
           <span id="gps-readout" class="mono" style="font-size:11px;color:#64748b;">21.1161, 78.9836</span>
         </div>
-
         <div id="signup-map"></div>
-
-        <button type="submit" id="btn-signup" class="btn-black" style="width:100%;">Create Account &amp; Enter Site →</button>
+        <button type="submit" class="btn-black" style="width:100%;">Create Account &amp; Enter Home →</button>
       </form>
     </section>
   </div>
 
   <script>
-    let map = null, marker = null;
+    let map = null, marker = null, coMap = null, coMarker = null, clerkInst = null;
     let pinLat = 21.1161, pinLng = 78.9836, pinSource = "manual_cluster";
 
     const errBox = document.getElementById("err-box");
     const signinForm = document.getElementById("signin-form");
     const signupForm = document.getElementById("signup-form");
-    const loggedInBox = document.getElementById("logged-in-box");
+    const clerkPane = document.getElementById("clerk-pane");
+    const clerkOnboardForm = document.getElementById("clerk-onboard-form");
 
-    function showErr(msg) {
-      errBox.textContent = msg;
-      errBox.classList.remove("hidden");
-    }
+    function showErr(msg) { errBox.textContent = msg; errBox.classList.remove("hidden"); }
     function clearErr() { errBox.classList.add("hidden"); }
 
-    function initMap() {
-      if (map) { setTimeout(() => map.resize(), 60); return; }
-      map = new maplibregl.Map({
-        container: "signup-map",
+    function initMap(containerId, isCo = false) {
+      const targetMap = isCo ? coMap : map;
+      if (targetMap) { setTimeout(() => targetMap.resize(), 60); return; }
+      const m = new maplibregl.Map({
+        container: containerId,
         style: "https://tiles.openfreemap.org/styles/positron",
         center: [pinLng, pinLat], zoom: 13
       });
-      marker = new maplibregl.Marker({ draggable: true, color: "#0a0a0a" }).setLngLat([pinLng, pinLat]).addTo(map);
-      marker.on("dragend", () => {
-        const ll = marker.getLngLat();
+      const mk = new maplibregl.Marker({ draggable: true, color: "#0a0a0a" }).setLngLat([pinLng, pinLat]).addTo(m);
+      mk.on("dragend", () => {
+        const ll = mk.getLngLat();
         setPin(ll.lat, ll.lng, "gps_pin");
       });
+      if (isCo) { coMap = m; coMarker = mk; } else { map = m; marker = mk; }
     }
 
     function setPin(lat, lng, src) {
       pinLat = Number(lat); pinLng = Number(lng); pinSource = src;
-      document.getElementById("gps-readout").textContent = `${pinLat.toFixed(5)}, ${pinLng.toFixed(5)} (${src})`;
+      const txt = `${pinLat.toFixed(5)}, ${pinLng.toFixed(5)} (${src})`;
+      document.getElementById("gps-readout").textContent = txt;
+      document.getElementById("co-readout").textContent = txt;
       if (marker) marker.setLngLat([pinLng, pinLat]);
+      if (coMarker) coMarker.setLngLat([pinLng, pinLat]);
       if (map) map.flyTo({ center: [pinLng, pinLat], zoom: 14 });
+      if (coMap) coMap.flyTo({ center: [pinLng, pinLat], zoom: 14 });
     }
 
     function switchTab(tab) {
       clearErr();
       document.getElementById("tab-signin").classList.toggle("active", tab === "signin");
       document.getElementById("tab-signup").classList.toggle("active", tab === "signup");
+      document.getElementById("tab-clerk").classList.toggle("active", tab === "clerk");
       signinForm.classList.toggle("hidden", tab !== "signin");
       signupForm.classList.toggle("hidden", tab !== "signup");
-      if (tab === "signup") initMap();
+      clerkPane.classList.toggle("hidden", tab !== "clerk");
+      clerkOnboardForm.classList.add("hidden");
+      if (tab === "signup") initMap("signup-map", false);
+      if (tab === "clerk" && clerkInst) {
+        document.getElementById("clerk-mount").innerHTML = "";
+        clerkInst.mountSignIn(document.getElementById("clerk-mount"));
+      }
     }
 
     document.getElementById("tab-signin").onclick = () => switchTab("signin");
     document.getElementById("tab-signup").onclick = () => switchTab("signup");
+    document.getElementById("tab-clerk").onclick = () => switchTab("clerk");
     document.getElementById("go-signup").onclick = () => switchTab("signup");
 
-    document.getElementById("btn-gps").onclick = () => {
+    function triggerGps() {
       if (!navigator.geolocation) return showErr("Geolocation not supported.");
       navigator.geolocation.getCurrentPosition(
         (pos) => setPin(pos.coords.latitude, pos.coords.longitude, "gps_pin"),
         () => showErr("Allow location permission or drag the map pin onto your gate."),
         { enableHighAccuracy: true, timeout: 6000 }
       );
-    };
+    }
+    document.getElementById("btn-gps").onclick = triggerGps;
+    document.getElementById("co-gps").onclick = triggerGps;
 
     document.getElementById("btn-geo").onclick = async () => {
       const q = document.getElementById("su-addr").value.trim() || document.getElementById("su-name").value.trim();
@@ -319,14 +284,10 @@
       setPin(g.lat, g.lng, "geocoded");
     };
 
-    function showLoggedIn(user) {
+    function finishLogin(user) {
       localStorage.setItem("partpulse_user_id", user.id);
       localStorage.setItem("partpulse_user_name", user.factory_name);
-      signinForm.classList.add("hidden");
-      signupForm.classList.add("hidden");
-      loggedInBox.classList.remove("hidden");
-      document.getElementById("li-name").textContent = user.factory_name;
-      document.getElementById("li-meta").textContent = `${user.email || ""} • ${user.address} (${user.lat.toFixed(4)}, ${user.lng.toFixed(4)})`;
+      window.location.href = "/";
     }
 
     signinForm.onsubmit = async (e) => {
@@ -343,9 +304,7 @@
         const err = await res.json().catch(() => ({}));
         return showErr(err.detail || "Invalid email or password.");
       }
-      const user = await res.json();
-      showLoggedIn(user);
-      setTimeout(() => { window.location.href = "/"; }, 500);
+      finishLogin(await res.json());
     };
 
     signupForm.onsubmit = async (e) => {
@@ -367,27 +326,46 @@
         const err = await res.json().catch(() => ({}));
         return showErr(err.detail || "Could not create account.");
       }
-      const user = await res.json();
-      showLoggedIn(user);
-      setTimeout(() => { window.location.href = "/"; }, 500);
+      finishLogin(await res.json());
     };
 
-    document.getElementById("btn-logout").onclick = () => {
-      localStorage.removeItem("partpulse_user_id");
-      localStorage.removeItem("partpulse_user_name");
-      loggedInBox.classList.add("hidden");
-      switchTab("signin");
-    };
-
-    // Check if already logged in
-    const existingId = localStorage.getItem("partpulse_user_id");
-    const existingName = localStorage.getItem("partpulse_user_name");
-    if (existingId && existingName) {
-      loggedInBox.classList.remove("hidden");
+    async function onClerkUser(user) {
+      const r = await fetch(`/api/users/by-clerk/${encodeURIComponent(user.id)}`);
+      const existing = await r.json();
+      if (existing && existing.id) return finishLogin(existing);
       signinForm.classList.add("hidden");
-      document.getElementById("li-name").textContent = existingName;
-      document.getElementById("li-meta").textContent = "Session active";
+      signupForm.classList.add("hidden");
+      clerkPane.classList.add("hidden");
+      clerkOnboardForm.classList.remove("hidden");
+      initMap("clerk-onboard-map", true);
     }
+
+    clerkOnboardForm.onsubmit = async (e) => {
+      e.preventDefault(); clearErr();
+      const res = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clerk_user_id: clerkInst?.user?.id || null,
+          factory_name: document.getElementById("co-name").value.trim(),
+          node_type: document.getElementById("co-type").value,
+          contact_number: document.getElementById("co-phone").value.trim(),
+          address: document.getElementById("co-addr").value.trim(),
+          lat: pinLat, lng: pinLng, location_source: pinSource
+        })
+      });
+      if (!res.ok) return showErr("Invalid factory details or coordinates.");
+      finishLogin(await res.json());
+    };
+
+    window.addEventListener("load", async () => {
+      if (window.Clerk) {
+        clerkInst = window.Clerk;
+        await clerkInst.load();
+        if (clerkInst.user) await onClerkUser(clerkInst.user);
+        clerkInst.addListener(({ user }) => { if (user) onClerkUser(user); });
+      }
+    });
   </script>
 </body>
 </html>

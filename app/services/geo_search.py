@@ -40,7 +40,7 @@ async def search_nearest_parts(
             SELECT u.id AS user_id, u.factory_name, u.node_type, u.contact_number,
                    u.address, u.lat, u.lng, u.location_source, u.location_verified,
                    sp.canonical_sku, sp.brand,
-                   sp.category, sp.specs, sp.quantity,
+                   sp.category, sp.specs, sp.quantity, sp.created_at,
                    ST_Distance(
                        u.location,
                        ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
@@ -85,6 +85,7 @@ async def search_nearest_parts(
                 quantity=r["quantity"],
                 is_exact_match=(r["canonical_sku"] == matched.canonical_sku),
                 straight_km=round(float(r["straight_km"]), 2),
+                created_at=r["created_at"],
             )
             for r in rows
         ]
@@ -126,6 +127,7 @@ async def search_nearest_parts(
                 quantity=sp.quantity,
                 is_exact_match=(sp.canonical_sku == matched.canonical_sku),
                 straight_km=dist,
+                created_at=sp.created_at,
             )
         )
     results.sort(key=lambda r: r.straight_km)

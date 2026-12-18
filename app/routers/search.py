@@ -50,6 +50,7 @@ async def browse_catalog(
             quantity=sp.quantity,
             is_exact_match=True,
             straight_km=haversine_km(lat, lng, u.lat, u.lng),
+            created_at=sp.created_at,
         )
         for sp, u in rows
     ]
