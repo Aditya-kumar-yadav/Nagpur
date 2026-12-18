@@ -2,18 +2,27 @@ import base64
 import hashlib
 import hmac
 import json
+import secrets
 import time
-from fastapi import Request, Response
+from fastapi import HTTPException, Request, Response
 
 from app.config import settings
 
 SESSION_COOKIE = "pp_session"
 PENDING_COOKIE = "pp_pending"
+_EPHEMERAL_FALLBACK = secrets.token_hex(32)
 
 
 def _secret_bytes() -> bytes:
-    secret = (settings.clerk_secret_key or "partpulse-dev-hmac-secret-2026").strip()
-    return secret.encode("utf-8")
+    raw = (settings.clerk_secret_key or _EPHEMERAL_FALLBACK).strip()
+    return hashlib.sha256(f"partpulse-session-v1:{raw}".encode("utf-8")).digest()
+
+
+def _is_https(request: Request | None) -> bool:
+    if not request:
+        return False
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
+    return proto == "https"
 
 
 def _sign(payload: dict) -> str:
@@ -40,12 +49,13 @@ def _verify(token: str | None) -> dict | None:
         return None
 
 
-def set_session_cookie(response: Response, user_id: str) -> None:
+def set_session_cookie(response: Response, user_id: str, request: Request | None = None) -> None:
     token = _sign({"uid": user_id, "exp": int(time.time()) + 7 * 24 * 3600})
     response.set_cookie(
         key=SESSION_COOKIE,
         value=token,
         httponly=True,
+        secure=_is_https(request),
         samesite="lax",
         path="/",
         max_age=7 * 24 * 3600,
@@ -53,12 +63,13 @@ def set_session_cookie(response: Response, user_id: str) -> None:
     response.delete_cookie(PENDING_COOKIE, path="/")
 
 
-def set_pending_cookie(response: Response) -> None:
+def set_pending_cookie(response: Response, request: Request | None = None) -> None:
     token = _sign({"pending": True, "exp": int(time.time()) + 1800})
     response.set_cookie(
         key=PENDING_COOKIE,
         value=token,
         httponly=True,
+        secure=_is_https(request),
         samesite="lax",
         path="/",
         max_age=1800,
@@ -81,3 +92,15 @@ def get_session_user_id(request: Request) -> str | None:
 def has_pending_auth(request: Request) -> bool:
     data = _verify(request.cookies.get(PENDING_COOKIE))
     return bool(data and data.get("pending"))
+
+
+def require_session_user(request: Request) -> str:
+    uid = get_session_user_id(request)
+    if not uid:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return uid
+
+
+def require_auth_or_pending(request: Request) -> None:
+    if not (get_session_user_id(request) or has_pending_auth(request)):
+        raise HTTPException(status_code=401, detail="Authentication required")

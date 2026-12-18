@@ -2,11 +2,17 @@ import hashlib
 import secrets
 import httpx
 import jwt
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth_session import clear_auth_cookies, set_pending_cookie, set_session_cookie
+from app.auth_session import (
+    clear_auth_cookies,
+    require_auth_or_pending,
+    require_session_user,
+    set_pending_cookie,
+    set_session_cookie,
+)
 
 from app.config import settings
 from app.db import get_db
@@ -41,20 +47,27 @@ async def sync_postgres_point(db: AsyncSession, user_id: str, lat: float, lng: f
 
 
 def _hash_password(password: str, salt: str | None = None) -> str:
-    s = salt or secrets.token_hex(8)
-    digest = hashlib.sha256(f"{s}:{password}".encode("utf-8")).hexdigest()
-    return f"{s}${digest}"
+    s = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 120_000).hex()
+    return f"pbkdf2${s}${digest}"
 
 
 def _verify_password(password: str, stored: str | None) -> bool:
     if not stored or "$" not in stored:
         return False
+    if stored.startswith("pbkdf2$"):
+        parts = stored.split("$")
+        if len(parts) != 3:
+            return False
+        _, salt, _ = parts
+        return secrets.compare_digest(_hash_password(password, salt), stored)
     salt, _ = stored.split("$", 1)
-    return secrets.compare_digest(_hash_password(password, salt), stored)
+    legacy = f"{salt}${hashlib.sha256(f'{salt}:{password}'.encode('utf-8')).hexdigest()}"
+    return secrets.compare_digest(legacy, stored)
 
 
 @router.post("/api/auth/signup", response_model=UserNodeOut)
-async def signup_user(payload: AuthSignupIn, response: Response, db: AsyncSession = Depends(get_db)):
+async def signup_user(payload: AuthSignupIn, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     email_norm = payload.email.strip().lower()
     existing = (await db.execute(select(UserNode).where(UserNode.email == email_norm))).scalar_one_or_none()
     if existing:
@@ -81,25 +94,25 @@ async def signup_user(payload: AuthSignupIn, response: Response, db: AsyncSessio
 
     out = UserNodeOut.model_validate(node)
     out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
-    set_session_cookie(response, node.id)
+    set_session_cookie(response, node.id, request)
     return out
 
 
 @router.post("/api/auth/login", response_model=UserNodeOut)
-async def login_user(payload: AuthLoginIn, response: Response, db: AsyncSession = Depends(get_db)):
+async def login_user(payload: AuthLoginIn, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
     email_norm = payload.email.strip().lower()
     node = (await db.execute(select(UserNode).where(UserNode.email == email_norm))).scalar_one_or_none()
     if not node or not _verify_password(payload.password, node.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     out = UserNodeOut.model_validate(node)
     out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
-    set_session_cookie(response, node.id)
+    set_session_cookie(response, node.id, request)
     return out
 
 
 @router.post("/api/auth/pending")
-async def mark_pending_auth(response: Response):
-    set_pending_cookie(response)
+async def mark_pending_auth(request: Request, response: Response):
+    set_pending_cookie(response, request)
     return {"ok": True}
 
 
@@ -121,6 +134,7 @@ def _get_jwks_client() -> jwt.PyJWKClient:
 
 @router.post("/api/auth/clerk-session")
 async def verify_clerk_session(
+    request: Request,
     response: Response,
     authorization: str = Header(default=""),
     db: AsyncSession = Depends(get_db),
@@ -152,9 +166,9 @@ async def verify_clerk_session(
     if node:
         user_out = UserNodeOut.model_validate(node)
         user_out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
-        set_session_cookie(response, node.id)
+        set_session_cookie(response, node.id, request)
     else:
-        set_pending_cookie(response)
+        set_pending_cookie(response, request)
 
     return {"verified": True, "clerk_user_id": clerk_uid, "user": user_out}
 
@@ -181,7 +195,10 @@ async def get_user_by_clerk(clerk_user_id: str, db: AsyncSession = Depends(get_d
 
 
 @router.get("/api/users", response_model=list[UserNodeOut])
-async def list_users(db: AsyncSession = Depends(get_db)):
+async def list_users(
+    _uid: str = Depends(require_session_user),
+    db: AsyncSession = Depends(get_db),
+):
     rows = (await db.execute(select(UserNode).order_by(UserNode.factory_name.asc()))).scalars().all()
     out: list[UserNodeOut] = []
     for r in rows:
@@ -192,7 +209,13 @@ async def list_users(db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/api/users", response_model=UserNodeOut)
-async def create_user(payload: NewOwnerIn, response: Response, db: AsyncSession = Depends(get_db)):
+async def create_user(
+    payload: NewOwnerIn,
+    request: Request,
+    response: Response,
+    _auth: None = Depends(require_auth_or_pending),
+    db: AsyncSession = Depends(get_db),
+):
     verified = payload.location_source in ("gps_pin", "geocoded")
     node = UserNode(
         clerk_user_id=payload.clerk_user_id,
@@ -214,12 +237,16 @@ async def create_user(payload: NewOwnerIn, response: Response, db: AsyncSession 
 
     out = UserNodeOut.model_validate(node)
     out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
-    set_session_cookie(response, node.id)
+    set_session_cookie(response, node.id, request)
     return out
 
 
 @router.get("/api/users/{user_id}", response_model=UserNodeOut)
-async def get_user_by_id(user_id: str, db: AsyncSession = Depends(get_db)):
+async def get_user_by_id(
+    user_id: str,
+    _uid: str = Depends(require_session_user),
+    db: AsyncSession = Depends(get_db),
+):
     node = (await db.execute(select(UserNode).where(UserNode.id == user_id))).scalar_one_or_none()
     if not node:
         raise HTTPException(status_code=404, detail="User node not found")
@@ -232,8 +259,11 @@ async def get_user_by_id(user_id: str, db: AsyncSession = Depends(get_db)):
 async def update_user_profile(
     user_id: str,
     payload: NewOwnerIn,
+    session_uid: str = Depends(require_session_user),
     db: AsyncSession = Depends(get_db),
 ):
+    if session_uid != user_id:
+        raise HTTPException(status_code=403, detail="Cannot edit another factory's profile")
     node = (await db.execute(select(UserNode).where(UserNode.id == user_id))).scalar_one_or_none()
     if not node:
         raise HTTPException(status_code=404, detail="User node not found")
@@ -261,8 +291,11 @@ async def update_user_profile(
 async def update_user_location(
     user_id: str,
     payload: UserLocationUpdateIn,
+    session_uid: str = Depends(require_session_user),
     db: AsyncSession = Depends(get_db),
 ):
+    if session_uid != user_id:
+        raise HTTPException(status_code=403, detail="Cannot edit another factory's location")
     node = (await db.execute(select(UserNode).where(UserNode.id == user_id))).scalar_one_or_none()
     if not node:
         raise HTTPException(status_code=404, detail="User node not found")

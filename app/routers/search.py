@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth_session import require_session_user
 from app.db import get_db
 from app.models import SparePart, UserNode
 from app.schemas import SearchResponse, SearchResultItem
@@ -17,6 +18,7 @@ async def browse_catalog(
     category: str = Query(""),
     node_type: str = Query(""),
     min_verified: bool = Query(False),
+    _uid: str = Depends(require_session_user),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = (
@@ -65,6 +67,7 @@ async def search_parts(
     lng: float = Query(78.9836),
     limit: int = Query(15, ge=1, le=50),
     min_verified: bool = Query(False),
+    _uid: str = Depends(require_session_user),
     db: AsyncSession = Depends(get_db),
 ):
     return await search_nearest_parts(db, q, lat, lng, limit, min_verified)
