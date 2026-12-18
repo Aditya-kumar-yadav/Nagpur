@@ -910,14 +910,7 @@
 
         // Smooth zoom-out animation framing YOU + nearest 3 green matches + auto-show best route
         if (q && currentItems.length > 0) {
-          const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
-          currentItems.slice(0, 3).forEach(it => bounds.extend([it.lng, it.lat]));
-          map.fitBounds(bounds, {
-            padding: { top: 110, bottom: 90, left: 370, right: 90 },
-            duration: 1250,
-            essential: true,
-            maxZoom: 14
-          });
+          fitOverviewRoute();
           await selectSupplier(currentItems[0], { skipFit: true });
         }
       } finally {
@@ -1039,6 +1032,25 @@
       });
     }
 
+    function fitOverviewRoute() {
+      if (!currentItems.length) return;
+      const oLat = Number(originLatEl.value), oLng = Number(originLngEl.value);
+      const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
+      currentItems.slice(0, 3).forEach(it => bounds.extend([it.lng, it.lat]));
+      map.fitBounds(bounds, {
+        padding: { top: 110, bottom: 90, left: 370, right: 90 },
+        duration: 1200,
+        essential: true,
+        maxZoom: 14
+      });
+    }
+
+    map.on("click", () => {
+      if (currentItems.length > 0 && (searchInput.value.trim() || selectedUserId)) {
+        fitOverviewRoute();
+      }
+    });
+
     async function selectSupplier(item, opts = {}) {
       selectedUserId = item.user_id;
       const oLat = Number(originLatEl.value), oLng = Number(originLngEl.value);
@@ -1059,9 +1071,13 @@
       });
 
       if (!opts.skipFit) {
-        const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
-        bounds.extend([item.lng, item.lat]);
-        map.fitBounds(bounds, { padding: { top: 100, bottom: 100, left: 360, right: 100 }, duration: 1100, essential: true, maxZoom: 14 });
+        map.flyTo({
+          center: [item.lng, item.lat],
+          zoom: 14.5,
+          duration: 1100,
+          essential: true,
+          curve: 1.35
+        });
       }
 
       const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
