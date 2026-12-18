@@ -1,7 +1,8 @@
 import hashlib
 import secrets
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+import jwt
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,11 +93,58 @@ async def login_user(payload: AuthLoginIn, db: AsyncSession = Depends(get_db)):
     return out
 
 
+_JWKS_CLIENT: jwt.PyJWKClient | None = None
+
+
+def _get_jwks_client() -> jwt.PyJWKClient:
+    global _JWKS_CLIENT
+    if _JWKS_CLIENT is None:
+        _JWKS_CLIENT = jwt.PyJWKClient(settings.clerk_jwks_url)
+    return _JWKS_CLIENT
+
+
+@router.post("/api/auth/clerk-session")
+async def verify_clerk_session(
+    authorization: str = Header(default=""),
+    db: AsyncSession = Depends(get_db),
+):
+    """Verify a Clerk session JWT using the instance JWKS endpoint."""
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing Clerk Bearer token")
+    token = authorization.split(" ", 1)[1].strip()
+    try:
+        signing_key = _get_jwks_client().get_signing_key_from_jwt(token)
+        claims = jwt.decode(
+            token,
+            signing_key.key,
+            algorithms=["RS256"],
+            options={"verify_aud": False},
+        )
+        clerk_uid = claims.get("sub")
+        if not clerk_uid:
+            raise HTTPException(status_code=401, detail="Invalid Clerk token subject")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail=f"Clerk JWT verification failed: {exc}")
+
+    node = (
+        await db.execute(select(UserNode).where(UserNode.clerk_user_id == clerk_uid))
+    ).scalar_one_or_none()
+    user_out = None
+    if node:
+        user_out = UserNodeOut.model_validate(node)
+        user_out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+
+    return {"verified": True, "clerk_user_id": clerk_uid, "user": user_out}
+
+
 @router.get("/api/auth/config")
 async def get_auth_config():
     return {
         "publishable_key": settings.clerk_publishable_key,
-        "frontend_api": "https://proud-snapper-1772.clerk.accounts.dev",
+        "frontend_api": settings.clerk_frontend_api_url,
+        "jwks_url": settings.clerk_jwks_url,
     }
 
 

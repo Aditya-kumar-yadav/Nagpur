@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     mineru_api_url: str = ""
     clerk_secret_key: str = ""
     clerk_publishable_key: str = ""
+    clerk_frontend_api_url: str = "https://proud-snapper-1772.clerk.accounts.dev"
+    clerk_backend_api_url: str = "https://api.clerk.com"
+    clerk_jwks_url: str = "https://proud-snapper-1772.clerk.accounts.dev/.well-known/jwks.json"
 
     model_config = SettingsConfigDict(
         env_file=".env",

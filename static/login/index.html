@@ -414,7 +414,7 @@
     async function triggerGoogleOAuth() {
       clearErr();
       if (!clerkInst || !clerkInst.client) {
-        return showErr("Clerk Google OAuth is loading or blocked. Use Email Sign In/Up below.");
+        return showErr("Clerk is still initializing. Please wait 1 second or use Email below.");
       }
       try {
         await clerkInst.client.signIn.authenticateWithRedirect({
@@ -423,25 +423,54 @@
           redirectUrlComplete: `${window.location.origin}/login/`
         });
       } catch (err) {
-        showErr("Enable Google SSO in your Clerk Dashboard (SSO Connections -> Google) or use Email below.");
+        try {
+          clerkInst.openSignIn({ redirectUrl: `${window.location.origin}/login/` });
+        } catch {
+          showErr("Enable Google SSO in your Clerk Dashboard (SSO Connections -> Google) or use Email below.");
+        }
       }
     }
     document.getElementById("btn-google-signin").onclick = triggerGoogleOAuth;
     document.getElementById("btn-google-signup").onclick = triggerGoogleOAuth;
+
+    async function resolveClerkSession() {
+      if (!clerkInst?.user) return;
+      const token = await clerkInst.session?.getToken();
+      if (token) {
+        const res = await fetch("/api/auth/clerk-session", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user && data.user.id) {
+            finishAuth(data.user);
+          } else {
+            openUnescapableOnboarding({ clerk_user_id: data.clerk_user_id });
+          }
+          return;
+        }
+      }
+      const r = await fetch(`/api/users/by-clerk/${encodeURIComponent(clerkInst.user.id)}`);
+      const existing = await r.json();
+      if (existing && existing.id) finishAuth(existing);
+      else openUnescapableOnboarding({ clerk_user_id: clerkInst.user.id });
+    }
 
     window.addEventListener("load", async () => {
       if (window.Clerk) {
         try {
           clerkInst = window.Clerk;
           await clerkInst.load();
+          if (window.location.search.includes("__clerk") || window.location.hash.includes("sso-callback")) {
+            try { await clerkInst.handleRedirectCallback(); } catch {}
+          }
           if (clerkInst.user) {
-            const r = await fetch(`/api/users/by-clerk/${encodeURIComponent(clerkInst.user.id)}`);
-            const existing = await r.json();
-            if (existing && existing.id) {
-              finishAuth(existing);
-            } else {
-              openUnescapableOnboarding({ clerk_user_id: clerkInst.user.id });
-            }
+            await resolveClerkSession();
+          } else {
+            clerkInst.addListener(({ user }) => {
+              if (user) resolveClerkSession();
+            });
           }
         } catch {}
       }
