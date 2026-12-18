@@ -345,8 +345,8 @@
 
       <div class="top-right">
         <button type="button" id="btn-toggle-results" class="pill-btn">
-          <span>Results</span>
-          <span id="count-pill" class="mono" style="background:#0a0a0a;color:#fff;padding:1px 7px;border-radius:999px;font-size:10px;">0</span>
+          <span>Factories</span>
+          <span id="count-pill" class="mono" style="background:#111827;color:#fff;padding:1px 7px;border-radius:999px;font-size:10px;">0</span>
         </button>
 
         <div class="style-switch">
@@ -421,13 +421,13 @@
     </aside>
 
     <!-- FLOATING LEFT RESULTS DRAWER (with X close button) -->
-    <section id="results-float" class="results-float">
+    <section id="results-float" class="results-float closed">
       <div class="rf-head">
         <div>
-          <div class="rb-blur-text" style="font-weight:700;font-size:13px;">Nearest Suppliers</div>
+          <div class="rb-blur-text" style="font-weight:700;font-size:13px;">Nearby Factories &amp; Users</div>
           <div id="status-summary" class="mono" style="font-size:10.5px;color:#64748b;">Loading...</div>
         </div>
-        <button type="button" id="btn-close-results" class="close-x" title="Hide results">✕</button>
+        <button type="button" id="btn-close-results" class="close-x" title="Hide list">✕</button>
       </div>
       <div id="cards-pane" class="rf-list"></div>
     </section>
@@ -544,7 +544,6 @@
     // Closable Floating Panels (X buttons)
     document.getElementById("btn-close-results").onclick = () => resultsFloat.classList.add("closed");
     document.getElementById("btn-toggle-results").onclick = () => resultsFloat.classList.toggle("closed");
-    document.getElementById("btn-close-route").onclick = () => routeFloat.classList.add("hidden");
     document.querySelectorAll("[data-close-overlay]").forEach(b => b.onclick = () => {
       document.getElementById("overlay-catalog").classList.add("hidden");
       document.getElementById("overlay-schedule").classList.add("hidden");
@@ -692,6 +691,12 @@
       }
     }
 
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const r = 6371, p = Math.PI / 180;
+      const a = Math.sin((lat2 - lat1) * p / 2) ** 2 + Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin((lng2 - lng1) * p / 2) ** 2;
+      return +(2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2);
+    }
+
     async function loadParts() {
       document.getElementById("app-loader").classList.remove("hidden");
       try {
@@ -704,16 +709,52 @@
           if (activeNodeType) list = list.filter(i => i.node_type === activeNodeType);
           currentItems = list;
           document.getElementById("status-summary").textContent = `${list.length} matches • ${data.resolved_sku}`;
+          resultsFloat.classList.remove("closed");
         } else {
-          const res = await fetch(`/api/catalog?lat=${oLat}&lng=${oLng}&category=${encodeURIComponent(activeCategory)}&node_type=${encodeURIComponent(activeNodeType)}`);
-          currentItems = await res.json();
-          document.getElementById("status-summary").textContent = `${currentItems.length} parts in cluster`;
+          // Show ALL registered factories/users on the map with their factory location
+          const [usersRes, catRes] = await Promise.all([
+            fetch("/api/users"),
+            fetch(`/api/catalog?lat=${oLat}&lng=${oLng}&category=${encodeURIComponent(activeCategory)}&node_type=${encodeURIComponent(activeNodeType)}`)
+          ]);
+          const allUsers = await usersRes.json();
+          const catItems = await catRes.json();
+
+          if (activeCategory) {
+            currentItems = catItems;
+          } else {
+            const byUid = new Map();
+            catItems.forEach(c => { if (!byUid.has(c.user_id)) byUid.set(c.user_id, c); });
+            currentItems = allUsers
+              .filter(u => !activeNodeType || u.node_type === activeNodeType)
+              .map(u => {
+                const sample = byUid.get(u.id);
+                return {
+                  user_id: u.id,
+                  factory_name: u.factory_name,
+                  node_type: u.node_type,
+                  contact_number: u.contact_number,
+                  address: u.address,
+                  lat: u.lat,
+                  lng: u.lng,
+                  location_source: u.location_source,
+                  location_verified: u.location_verified,
+                  canonical_sku: sample ? sample.canonical_sku : "Factory Store",
+                  brand: sample ? sample.brand : "",
+                  category: sample ? sample.category : "Factory",
+                  specs: sample ? sample.specs : u.address,
+                  quantity: sample ? sample.quantity : 1,
+                  is_exact_match: true,
+                  straight_km: haversineKm(oLat, oLng, u.lat, u.lng),
+                  created_at: sample ? sample.created_at : null
+                };
+              })
+              .sort((a, b) => a.straight_km - b.straight_km);
+          }
+          document.getElementById("status-summary").textContent = `${currentItems.length} factories on map`;
         }
         document.getElementById("count-pill").textContent = currentItems.length;
-        resultsFloat.classList.remove("closed");
         renderOriginMarker(oLat, oLng);
         renderAllViews();
-        if (currentItems.length > 0) await selectSupplier(currentItems[0]);
       } finally {
         document.getElementById("app-loader").classList.add("hidden");
       }
@@ -747,7 +788,7 @@
       currentItems.forEach((item, idx) => {
         const el = document.createElement("div");
         el.className = `map-pill-marker ${item.user_id === selectedUserId ? "selected" : ""}`;
-        el.textContent = `#${idx + 1} • ${item.straight_km} km`;
+        el.textContent = `${item.factory_name.split(" ")[0]} • ${item.straight_km} km`;
         el.onclick = (e) => { e.stopPropagation(); selectSupplier(item); };
         markers.push(new maplibregl.Marker({ element: el }).setLngLat([item.lng, item.lat]).addTo(map));
       });
@@ -801,7 +842,7 @@
 
       const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
       bounds.extend([item.lng, item.lat]);
-      map.fitBounds(bounds, { padding: { top: 90, bottom: 90, left: 370, right: 320 }, maxZoom: 14 });
+      map.fitBounds(bounds, { padding: { top: 90, bottom: 90, left: 90, right: 90 }, maxZoom: 14 });
 
       if (activePopup) activePopup.remove();
       const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
@@ -813,23 +854,15 @@
               <span style="font-weight:700;">${item.factory_name}</span>
               ${item.location_verified ? '<span style="color:#059669;font-size:10px;font-weight:700;">✓ Verified</span>' : ''}
             </div>
-            <div style="font-size:11px;color:#64748b;margin-bottom:4px;">${item.canonical_sku} • Qty ${item.quantity} • ${route.duration_minutes} min</div>
+            <div style="font-size:11px;color:#64748b;margin-bottom:4px;">${item.address}</div>
+            <div style="font-size:11px;color:#0f172a;font-weight:600;margin-bottom:4px;">${item.canonical_sku} • ${route.distance_km} km (${route.duration_minutes} min)</div>
             <div class="mono" style="font-size:10px;color:#059669;margin-bottom:8px;">${formatAgo(item.created_at)}</div>
             <div style="display:flex;gap:6px;">
-              <a href="tel:${item.contact_number}" style="flex:1;text-align:center;background:#059669;color:#fff;padding:6px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Call Now</a>
-              <a href="${gmaps}" target="_blank" style="flex:1;text-align:center;background:#0a0a0a;color:#fff;padding:6px;border-radius:7px;text-decoration:none;font-weight:600;font-size:11px;">Go Now</a>
+              <a href="tel:${item.contact_number}" style="flex:1;text-align:center;background:#059669;color:#fff;padding:6px;border-radius:8px;text-decoration:none;font-weight:600;font-size:11px;">Call Now</a>
+              <a href="${gmaps}" target="_blank" style="flex:1;text-align:center;background:#111827;color:#fff;padding:6px;border-radius:8px;text-decoration:none;font-weight:600;font-size:11px;">Go Now</a>
             </div>
           </div>
         `).addTo(map);
-
-      routeFloat.classList.remove("hidden");
-      document.getElementById("rd-name").textContent = item.factory_name;
-      countUp(document.getElementById("rd-eta"), Number(route.duration_minutes), 1, " min");
-      countUp(document.getElementById("rd-dist"), Number(route.distance_km), 2, " km");
-      document.getElementById("rd-sku").textContent = item.canonical_sku;
-      document.getElementById("tl-addr").textContent = item.address;
-      document.getElementById("rd-call").href = `tel:${item.contact_number}`;
-      document.getElementById("rd-nav").href = gmaps;
     }
 
     const savedName = localStorage.getItem("partpulse_user_name");
