@@ -55,13 +55,20 @@ class NewOwnerIn(BaseModel):
     location_source: str = Field(default="gps_pin", pattern="^(gps_pin|geocoded|manual_cluster|seeded)$")
 
     @model_validator(mode="after")
-    def validate_coords(self) -> "NewOwnerIn":
+    def validate_coords_and_phone(self) -> "NewOwnerIn":
         if math.isnan(self.lat) or math.isnan(self.lng):
             raise ValueError("Coordinates cannot be NaN")
         if self.lat == 0.0 and self.lng == 0.0:
             raise ValueError("Coordinates cannot be (0, 0)")
         if not (-90.0 <= self.lat <= 90.0 and -180.0 <= self.lng <= 180.0):
             raise ValueError("Coordinates out of valid lat/lng bounds")
+
+        digits = "".join(ch for ch in self.contact_number if ch.isdigit())
+        if len(digits) == 12 and digits.startswith("91"):
+            digits = digits[2:]
+        if len(digits) != 10:
+            raise ValueError("Indian phone number must be exactly 10 digits")
+        self.contact_number = f"+91-{digits}"
         return self
 
 

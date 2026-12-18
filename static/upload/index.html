@@ -598,7 +598,7 @@ unknown hydraulic gasket 44mm qty 3</textarea>
           </select>
         </div>
         <div class="field-grid">
-          <input id="new-phone" class="m-input" placeholder="Contact Phone (+91-...)*" />
+          <input id="new-phone" class="m-input" type="tel" inputmode="numeric" maxlength="10" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" placeholder="10-digit Mobile (e.g. 9823000000) *" />
           <input id="new-addr" class="m-input" placeholder="Address / Plot No (MIDC Hingna...)" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">

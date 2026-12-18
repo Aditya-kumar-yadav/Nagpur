@@ -173,8 +173,11 @@
 
       <div class="field-grid">
         <div>
-          <label class="m-label">WhatsApp / Contact Phone *</label>
-          <input id="f-phone" class="m-input" placeholder="+91-98230-00000" required />
+          <label class="m-label">WhatsApp / Contact Phone (10 digits) *</label>
+          <div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:10px;background:#fafafa;overflow:hidden;">
+            <span class="mono" style="padding:9px 10px;background:#f1f5f9;color:#475569;font-size:12px;font-weight:600;border-right:1px solid var(--border);">+91</span>
+            <input id="f-phone" type="tel" inputmode="numeric" maxlength="10" pattern="\d{10}" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)" style="border:0;background:transparent;padding:9px 11px;font-size:13px;width:100%;outline:none;" placeholder="9823000000" required />
+          </div>
         </div>
         <div>
           <label class="m-label">GSTIN / MIDC Plot No *</label>
@@ -252,7 +255,7 @@
           document.getElementById("meta-status").textContent = u.location_verified ? "GPS Verified" : "Active";
           document.getElementById("f-name").value = u.factory_name;
           document.getElementById("f-type").value = u.node_type;
-          document.getElementById("f-phone").value = u.contact_number;
+          document.getElementById("f-phone").value = (u.contact_number || "").replace(/\D/g, "").slice(-10);
           document.getElementById("f-gst").value = u.gst_number || "";
           document.getElementById("f-addr").value = u.address;
           setPin(u.lat, u.lng, u.location_source || "seeded");
