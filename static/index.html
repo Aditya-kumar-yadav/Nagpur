@@ -326,6 +326,7 @@
         </div>
 
         <a href="/upload/" class="pill-btn dark"><span class="rb-shiny">+ Upload Stock</span></a>
+        <a id="auth-nav-pill" href="/login/" class="pill-btn">Sign In</a>
       </div>
     </div>
 
@@ -545,13 +546,25 @@
       document.querySelectorAll("[data-cat]").forEach(x => x.classList.toggle("active", x.dataset.cat === activeCategory));
       searchInput.value = "";
       menuDrawer.classList.remove("open");
-      loadParts();
+      const savedName = localStorage.getItem("partpulse_user_name");
+    if (savedName) {
+      const pill = document.getElementById("auth-nav-pill");
+      pill.textContent = savedName;
+      pill.title = "Manage Factory Account";
+    }
+    loadParts();
     });
     document.querySelectorAll("[data-node]").forEach(b => b.onclick = () => {
       activeNodeType = b.dataset.node;
       document.querySelectorAll("[data-node]").forEach(x => x.classList.toggle("active", x.dataset.node === activeNodeType));
       menuDrawer.classList.remove("open");
-      loadParts();
+      const savedName = localStorage.getItem("partpulse_user_name");
+    if (savedName) {
+      const pill = document.getElementById("auth-nav-pill");
+      pill.textContent = savedName;
+      pill.title = "Manage Factory Account";
+    }
+    loadParts();
     });
 
     document.querySelectorAll(".chip[data-q]").forEach(c => c.onclick = () => { searchInput.value = c.dataset.q; loadParts(); });
@@ -560,7 +573,13 @@
     document.getElementById("preset-loc").onchange = (e) => {
       const [la, ln] = e.target.value.split(",").map(Number);
       originLatEl.value = la; originLngEl.value = ln;
-      loadParts();
+      const savedName = localStorage.getItem("partpulse_user_name");
+    if (savedName) {
+      const pill = document.getElementById("auth-nav-pill");
+      pill.textContent = savedName;
+      pill.title = "Manage Factory Account";
+    }
+    loadParts();
     };
 
     document.getElementById("btn-map-streets").onclick = () => {
@@ -722,6 +741,12 @@
       document.getElementById("rd-nav").href = gmaps;
     }
 
+    const savedName = localStorage.getItem("partpulse_user_name");
+    if (savedName) {
+      const pill = document.getElementById("auth-nav-pill");
+      pill.textContent = savedName;
+      pill.title = "Manage Factory Account";
+    }
     loadParts();
   </script>
 </body>

@@ -43,9 +43,11 @@ class IngestCommitItem(BaseModel):
 
 
 class NewOwnerIn(BaseModel):
+    clerk_user_id: str | None = None
     factory_name: str = Field(..., min_length=2, max_length=200)
     node_type: str = Field(default="factory", pattern="^(factory|dealer|repair_shop)$")
     contact_number: str = Field(..., min_length=5, max_length=40)
+    gst_number: str = Field(default="", max_length=40)
     address: str = Field(default="", max_length=300)
     lat: float
     lng: float
@@ -91,9 +93,11 @@ class IngestCommitRequest(BaseModel):
 
 class UserNodeOut(BaseModel):
     id: str
+    clerk_user_id: str | None = None
     factory_name: str
     node_type: str
     contact_number: str
+    gst_number: str = ""
     address: str
     lat: float
     lng: float

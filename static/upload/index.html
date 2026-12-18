@@ -383,6 +383,7 @@
       <nav class="nav">
         <a href="/">Find Nearest Spare</a>
         <a href="/upload/" class="active">Upload Messy Stock</a>
+        <a href="/login/">Account</a>
       </nav>
     </div>
   </header>
@@ -679,7 +680,8 @@ unknown hydraulic gasket 44mm qty 3</textarea>
         ownerSelect.innerHTML = users.map(u =>
           `<option value="${u.id}">${u.factory_name} (${u.node_type})</option>`
         ).join("");
-        if (selectId) ownerSelect.value = selectId;
+        const preferredId = selectId || localStorage.getItem("partpulse_user_id");
+        if (preferredId && users.some(u => u.id === preferredId)) ownerSelect.value = preferredId;
         updateOwnerChip();
       }).catch(() => {});
     }

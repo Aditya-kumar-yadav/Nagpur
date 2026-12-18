@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     mapbox_access_token: str = ""
     osrm_base_url: str = "https://router.project-osrm.org"
     mineru_api_url: str = ""
+    clerk_secret_key: str = ""
+    clerk_publishable_key: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

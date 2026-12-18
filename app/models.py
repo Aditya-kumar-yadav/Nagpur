@@ -15,9 +15,11 @@ class UserNode(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    clerk_user_id: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
     factory_name: Mapped[str] = mapped_column(String(200), nullable=False)
     node_type: Mapped[str] = mapped_column(String(40), nullable=False)  # factory | dealer | repair_shop
     contact_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    gst_number: Mapped[str] = mapped_column(String(40), default="")
     address: Mapped[str] = mapped_column(String(300), default="")
     lat: Mapped[float] = mapped_column(Float, nullable=False)
     lng: Mapped[float] = mapped_column(Float, nullable=False)

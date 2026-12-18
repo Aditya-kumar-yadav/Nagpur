@@ -35,6 +35,26 @@ async def sync_postgres_point(db: AsyncSession, user_id: str, lat: float, lng: f
         )
 
 
+@router.get("/api/auth/config")
+async def get_auth_config():
+    return {
+        "publishable_key": settings.clerk_publishable_key,
+        "frontend_api": "https://proud-snapper-1772.clerk.accounts.dev",
+    }
+
+
+@router.get("/api/users/by-clerk/{clerk_user_id}", response_model=UserNodeOut | None)
+async def get_user_by_clerk(clerk_user_id: str, db: AsyncSession = Depends(get_db)):
+    node = (
+        await db.execute(select(UserNode).where(UserNode.clerk_user_id == clerk_user_id))
+    ).scalar_one_or_none()
+    if not node:
+        return None
+    out = UserNodeOut.model_validate(node)
+    out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    return out
+
+
 @router.get("/api/users", response_model=list[UserNodeOut])
 async def list_users(db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(UserNode).order_by(UserNode.factory_name.asc()))).scalars().all()
@@ -50,9 +70,11 @@ async def list_users(db: AsyncSession = Depends(get_db)):
 async def create_user(payload: NewOwnerIn, db: AsyncSession = Depends(get_db)):
     verified = payload.location_source in ("gps_pin", "geocoded")
     node = UserNode(
+        clerk_user_id=payload.clerk_user_id,
         factory_name=payload.factory_name,
         node_type=payload.node_type,
         contact_number=payload.contact_number,
+        gst_number=payload.gst_number,
         address=payload.address or "Nagpur Industrial Area",
         lat=payload.lat,
         lng=payload.lng,

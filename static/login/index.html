@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In &amp; Factory Setup — PartPulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="/typography.css" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script
+    async
+    crossorigin="anonymous"
+    data-clerk-publishable-key="pk_test_cHJvdWQtc25hcHBlci0xNzcyLmNsZXJrLmFjY291bnRzLmRldiQ"
+    src="https://proud-snapper-1772.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js"
+    type="text/javascript"
+  ></script>
+  <style>
+    :root {
+      --bg: #eceef1;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --black: #0a0a0a;
+      --emerald: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-sans);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+
+    /* Split-Screen Auth Shell (Images 1, 2, 3) */
+    .auth-shell {
+      width: 100%; max-width: 1040px; min-height: 620px;
+      background: #fff; border-radius: 24px; border: 1px solid #e2e8f0;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+      display: grid; grid-template-columns: 1.05fr 1fr; overflow: hidden;
+    }
+
+    /* Left Visual Halftone / Dot-Matrix Panel (Images 1 & 2) */
+    .visual-pane {
+      position: relative;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1.4px, transparent 1.4px);
+      background-size: 14px 14px;
+      padding: 32px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-right: 1px solid #f1f5f9;
+      overflow: hidden;
+    }
+    .visual-pane::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 20%, rgba(248,250,252,0.88) 85%);
+    }
+    .vp-brand {
+      position: relative; z-index: 2; display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: inherit;
+    }
+    .vp-logo {
+      width: 32px; height: 32px; border-radius: 9px; background: var(--black); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 700;
+    }
+
+    /* Floating Preview Card (Image 1 & 3 style) */
+    .floating-preview {
+      position: relative; z-index: 2;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; box-shadow: 0 18px 40px rgba(15,23,42,0.10);
+      margin: 24px 0;
+    }
+    .fp-tabs { display: flex; gap: 14px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
+    .fp-tab.on { color: var(--black); border-bottom: 2px solid var(--black); padding-bottom: 9px; margin-bottom: -11px; }
+    .fp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .fp-chip {
+      border: 1px solid var(--border); border-radius: 8px; padding: 4px 9px;
+      font-family: var(--font-mono); font-size: 10.5px; background: #f8fafc; color: #334155;
+    }
+
+    .vp-foot { position: relative; z-index: 2; }
+    .vp-foot h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; }
+    .vp-foot p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+    /* Right Auth & Onboarding Form Panel */
+    .form-pane {
+      padding: 32px 34px; display: flex; flex-direction: column; justify-content: center;
+      overflow-y: auto; max-height: 92vh;
+    }
+    .auth-tabs {
+      display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 10px;
+      margin-bottom: 18px; align-self: flex-start;
+    }
+    .auth-tab {
+      border: 0; background: transparent; padding: 7px 16px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; color: #475569; cursor: pointer;
+    }
+    .auth-tab.active { background: #fff; color: var(--black); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* Onboarding Form */
+    .onboard-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .user-pill {
+      display: flex; align-items: center; gap: 8px; background: #f8fafc;
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px 4px 4px; font-size: 12px;
+    }
+    .user-pill img { width: 24px; height: 24px; border-radius: 999px; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .m-label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    .m-input {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 13px; background: #fafafa;
+    }
+    .m-input:focus { outline: none; border-color: var(--black); background: #fff; }
+    .btn-black {
+      border: 0; background: var(--black); color: #fff; border-radius: 999px;
+      padding: 10px 22px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-black:hover { background: #262626; }
+    .btn-outline {
+      border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 999px;
+      padding: 8px 16px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn-outline:hover { background: #f8fafc; }
+    #onboard-map { height: 175px; width: 100%; border-radius: 12px; border: 1px solid var(--border); margin: 10px 0; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .auth-shell { grid-template-columns: 1fr; }
+      .visual-pane { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-shell">
+    <!-- LEFT VISUAL PANEL (Images 1 & 2 style) -->
+    <section class="visual-pane">
+      <a href="/" class="vp-brand">
+        <div class="vp-logo">P</div>
+        <div>
+          <div style="font-weight:700;font-size:14px;">PARTPULSE</div>
+          <div style="font-size:10px;color:#64748b;letter-spacing:0.06em;">NAGPUR MIDC EXCHANGE</div>
+        </div>
+      </a>
+
+      <div class="floating-preview">
+        <div class="fp-tabs">
+          <span class="fp-tab on">Emergency Search</span>
+          <span class="fp-tab" style="color:#94a3b8;">Stock Upload</span>
+        </div>
+        <div style="font-size:13px;color:#334155;line-height:1.5;">
+          Register your factory or spare shop once with verified gate coordinates so nearby stopped lines can locate and route to your stock in seconds.
+        </div>
+        <div class="fp-chips">
+          <span class="fp-chip">SKF 6205-2RS</span>
+          <span class="fp-chip">1.2 km away</span>
+          <span class="fp-chip" style="color:#059669;border-color:#a7f3d0;background:#ecfdf5;">GPS Verified</span>
+        </div>
+      </div>
+
+      <div class="vp-foot">
+        <h2>One Click Away from<br />Zero Line Downtime</h2>
+        <p>Built for MIDC Hingna, Butibori &amp; Vidarbha industrial clusters.</p>
+      </div>
+    </section>
+
+    <!-- RIGHT AUTH & ONBOARDING PANEL -->
+    <section class="form-pane">
+      <!-- STATE 1: CLERK SIGN IN / SIGN UP -->
+      <div id="auth-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div class="auth-tabs">
+            <button type="button" id="tab-signin" class="auth-tab active">Sign In</button>
+            <button type="button" id="tab-signup" class="auth-tab">Sign Up</button>
+          </div>
+          <a href="/" class="btn-outline" style="font-size:11px;padding:6px 12px;">Skip to Map →</a>
+        </div>
+
+        <div id="clerk-auth-box">
+          <div style="padding:28px;text-align:center;font-size:13px;color:#64748b;">
+            Loading secure Clerk authentication...
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE 2: POST-LOGIN FACTORY & GPS ONBOARDING -->
+      <div id="onboard-section" class="hidden">
+        <div class="onboard-head">
+          <div class="user-pill">
+            <img id="clerk-avatar" src="" alt="" class="hidden" />
+            <span id="clerk-name" style="font-weight:600;">Signed In</span>
+          </div>
+          <button type="button" id="btn-signout" class="btn-outline" style="padding:5px 12px;font-size:11px;">Sign Out</button>
+        </div>
+
+        <!-- Existing Linked Factory Card -->
+        <div id="already-linked" class="hidden" style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:16px;padding:18px;margin-bottom:14px;">
+          <div style="font-size:11px;font-weight:700;color:#047857;text-transform:uppercase;">Factory Profile Active</div>
+          <h3 id="linked-name" style="margin:4px 0;font-size:18px;"></h3>
+          <div id="linked-meta" class="mono" style="font-size:11px;color:#065f46;"></div>
+          <div style="display:flex;gap:10px;margin-top:14px;">
+            <a href="/" class="btn-black" style="text-decoration:none;">Open Live Map →</a>
+            <a href="/upload/" class="btn-outline">Upload Stock</a>
+          </div>
+        </div>
+
+        <!-- New Factory Registration Form -->
+        <form id="factory-form">
+          <h2 style="margin:0 0 4px;font-size:20px;">Set Up Your Factory / Shop</h2>
+          <p style="margin:0 0 14px;font-size:12px;color:#64748b;">Required details so nearby engineers can contact and route to your store.</p>
+
+          <div class="field-grid">
+            <div>
+              <label class="m-label">Factory / Shop Name *</label>
+              <input id="f-name" class="m-input" placeholder="e.g. Vidarbha Precision Works" required />
+            </div>
+            <div>
+              <label class="m-label">Node Type *</label>
+              <select id="f-type" class="m-input">
+                <option value="factory">Factory (Store)</option>
+                <option value="dealer">Spare Parts Dealer</option>
+                <option value="repair_shop">Repair Shop</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div>
+              <label class="m-label">WhatsApp / Phone *</label>
+              <input id="f-phone" class="m-input" placeholder="+91-98230-00000" required />
+            </div>
+            <div>
+              <label class="m-label">GSTIN / MIDC Plot (Optional)</label>
+              <input id="f-gst" class="m-input mono" placeholder="27AABCV4291K1Z8" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <label class="m-label">Address / Industrial Zone *</label>
+            <input id="f-addr" class="m-input" placeholder="Plot W-42, MIDC Hingna, Nagpur" required />
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="btn-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My GPS Location</button>
+            <button type="button" id="btn-geo" class="btn-outline" style="padding:7px 14px;font-size:11px;">Find on Map</button>
+            <span id="gps-readout" class="mono" style="font-size:11px;color:#64748b;">21.1161, 78.9836</span>
+          </div>
+
+          <div id="onboard-map"></div>
+
+          <button type="submit" id="btn-save-factory" class="btn-black" style="width:100%;">Save Factory &amp; Continue to Map →</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let authMode = "signin";
+    let clerkInstance = null;
+    let map = null, marker = null;
+    let pinLat = 21.1161, pinLng = 78.9836, pinSource = "manual_cluster";
+
+    const authSection = document.getElementById("auth-section");
+    const onboardSection = document.getElementById("onboard-section");
+    const clerkBox = document.getElementById("clerk-auth-box");
+
+    function initMap() {
+      if (map) { setTimeout(() => map.resize(), 50); return; }
+      map = new maplibregl.Map({
+        container: "onboard-map",
+        style: "https://tiles.openfreemap.org/styles/positron",
+        center: [pinLng, pinLat], zoom: 13
+      });
+      marker = new maplibregl.Marker({ draggable: true, color: "#0a0a0a" }).setLngLat([pinLng, pinLat]).addTo(map);
+      marker.on("dragend", () => {
+        const ll = marker.getLngLat();
+        setPin(ll.lat, ll.lng, "gps_pin");
+      });
+    }
+
+    function setPin(lat, lng, src) {
+      pinLat = Number(lat); pinLng = Number(lng); pinSource = src;
+      document.getElementById("gps-readout").textContent = `${pinLat.toFixed(5)}, ${pinLng.toFixed(5)} (${src})`;
+      if (marker) marker.setLngLat([pinLng, pinLat]);
+      if (map) map.flyTo({ center: [pinLng, pinLat], zoom: 14 });
+    }
+
+    document.getElementById("btn-gps").onclick = () => {
+      if (!navigator.geolocation) return alert("Geolocation not supported.");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setPin(pos.coords.latitude, pos.coords.longitude, "gps_pin"),
+        () => alert("Allow browser location or drag the map pin onto your factory gate."),
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    };
+
+    document.getElementById("btn-geo").onclick = async () => {
+      const q = document.getElementById("f-addr").value.trim() || document.getElementById("f-name").value.trim();
+      if (!q) return alert("Enter an address first.");
+      const r = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+      const g = await r.json();
+      setPin(g.lat, g.lng, "geocoded");
+    };
+
+    function mountAuthComponent() {
+      if (!clerkInstance) return;
+      clerkBox.innerHTML = "";
+      const appearance = {
+        variables: { colorPrimary: "#0a0a0a", borderRadius: "10px", fontFamily: "Instrument Sans, sans-serif" },
+        elements: { card: { boxShadow: "none", border: "none", padding: "0" } }
+      };
+      if (authMode === "signin") {
+        clerkInstance.mountSignIn(clerkBox, { appearance });
+      } else {
+        clerkInstance.mountSignUp(clerkBox, { appearance });
+      }
+    }
+
+    document.getElementById("tab-signin").onclick = () => {
+      authMode = "signin";
+      document.getElementById("tab-signin").classList.add("active");
+      document.getElementById("tab-signup").classList.remove("active");
+      mountAuthComponent();
+    };
+    document.getElementById("tab-signup").onclick = () => {
+      authMode = "signup";
+      document.getElementById("tab-signup").classList.add("active");
+      document.getElementById("tab-signin").classList.remove("active");
+      mountAuthComponent();
+    };
+
+    async function handleSignedInUser(user) {
+      authSection.classList.add("hidden");
+      onboardSection.classList.remove("hidden");
+      document.getElementById("clerk-name").textContent = user.fullName || user.primaryEmailAddress?.emailAddress || "Account";
+      if (user.imageUrl) {
+        const av = document.getElementById("clerk-avatar");
+        av.src = user.imageUrl; av.classList.remove("hidden");
+      }
+
+      const res = await fetch(`/api/users/by-clerk/${encodeURIComponent(user.id)}`);
+      const existing = await res.json();
+      if (existing && existing.id) {
+        localStorage.setItem("partpulse_user_id", existing.id);
+        localStorage.setItem("partpulse_user_name", existing.factory_name);
+        document.getElementById("already-linked").classList.remove("hidden");
+        document.getElementById("factory-form").classList.add("hidden");
+        document.getElementById("linked-name").textContent = existing.factory_name;
+        document.getElementById("linked-meta").textContent = `${existing.address} • ${existing.lat.toFixed(4)}, ${existing.lng.toFixed(4)}`;
+      } else {
+        document.getElementById("already-linked").classList.add("hidden");
+        document.getElementById("factory-form").classList.remove("hidden");
+        initMap();
+      }
+    }
+
+    document.getElementById("factory-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-factory");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const res = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            clerk_user_id: clerkInstance?.user?.id || null,
+            factory_name: document.getElementById("f-name").value.trim(),
+            node_type: document.getElementById("f-type").value,
+            contact_number: document.getElementById("f-phone").value.trim(),
+            gst_number: document.getElementById("f-gst").value.trim(),
+            address: document.getElementById("f-addr").value.trim(),
+            lat: pinLat, lng: pinLng, location_source: pinSource
+          })
+        });
+        if (!res.ok) return alert("Please check your details and coordinates.");
+        const created = await res.json();
+        localStorage.setItem("partpulse_user_id", created.id);
+        localStorage.setItem("partpulse_user_name", created.factory_name);
+        window.location.href = "/";
+      } finally {
+        btn.disabled = false; btn.textContent = "Save Factory & Continue to Map →";
+      }
+    };
+
+    document.getElementById("btn-signout").onclick = async () => {
+      localStorage.removeItem("partpulse_user_id");
+      localStorage.removeItem("partpulse_user_name");
+      if (clerkInstance) await clerkInstance.signOut();
+      onboardSection.classList.add("hidden");
+      authSection.classList.remove("hidden");
+      mountAuthComponent();
+    };
+
+    window.addEventListener("load", async () => {
+      if (!window.Clerk) {
+        clerkBox.innerHTML = `<div style="padding:16px;font-size:12px;color:#b45309;background:#fffbeb;border-radius:12px;">Clerk CDN unreachable offline — you can still <a href="/" style="font-weight:700;">open the map</a> or register on <a href="/upload/" style="font-weight:700;">Upload</a>.</div>`;
+        return;
+      }
+      clerkInstance = window.Clerk;
+      await clerkInstance.load();
+      if (clerkInstance.user) {
+        await handleSignedInUser(clerkInstance.user);
+      } else {
+        mountAuthComponent();
+        clerkInstance.addListener(({ user }) => {
+          if (user) handleSignedInUser(user);
+        });
+      }
+    });
+  </script>
+</body>
+</html>
