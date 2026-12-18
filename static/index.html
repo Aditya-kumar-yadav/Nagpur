@@ -251,13 +251,44 @@
       background: #111827 !important;
       box-shadow: 0 0 0 6px rgba(17, 24, 39, 0.22);
     }
+    .map-dot-wrap.match-green .map-dot,
     .map-dot-wrap.same-city .map-dot {
       background: #059669;
-      box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18);
+      box-shadow: 0 0 0 5px rgba(5, 150, 105, 0.24);
+    }
+    .map-dot-wrap.best-match .map-dot {
+      width: 18px;
+      height: 18px;
+      background: #059669;
+      box-shadow: 0 0 0 7px rgba(5, 150, 105, 0.30);
+      animation: bestGreenPulse 1.8s ease-out infinite;
+    }
+    @keyframes bestGreenPulse {
+      0% { box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.42); }
+      70% { box-shadow: 0 0 0 14px rgba(5, 150, 105, 0); }
+      100% { box-shadow: 0 0 0 14px rgba(5, 150, 105, 0); }
+    }
+    .best-pin-tag {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #059669;
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(5, 150, 105, 0.35);
+      pointer-events: none;
     }
     .map-dot-wrap.other-city .map-dot {
-      background: #2563eb;
-      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
+      background: #059669;
+      box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.20);
     }
     .map-dot-wrap.selected .map-dot {
       transform: scale(1.4);
@@ -568,9 +599,8 @@
 
     <div class="legend">
       <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#dc2626;display:inline-block;"></span>You</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#111827;display:inline-block;"></span>All / Hover</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#059669;display:inline-block;"></span>Same City</span>
-      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#2563eb;display:inline-block;"></span>Other City</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#111827;display:inline-block;"></span>All Factories</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#059669;display:inline-block;"></span>Has Part / Best</span>
     </div>
   </div>
 
@@ -617,7 +647,7 @@
     };
 
     const map = new maplibregl.Map({ container: "map", style: STYLES.streets, center: [78.9836, 21.1161], zoom: 12 });
-    let activeCategory = "", activeNodeType = "", currentItems = [], selectedUserId = null, markers = [], originMarker = null, activePopup = null, currentRouteGeo = null;
+    let activeCategory = "", activeNodeType = "", currentItems = [], selectedUserId = null, bestUserId = null, markers = [], originMarker = null, activePopup = null, currentRouteGeo = null;
 
     const searchInput = document.getElementById("search-input");
     const originLatEl = document.getElementById("origin-lat");
@@ -633,6 +663,7 @@
     // Closable Floating Panels (X buttons)
     document.getElementById("btn-close-results").onclick = () => resultsFloat.classList.add("closed");
     document.getElementById("btn-toggle-results").onclick = () => resultsFloat.classList.toggle("closed");
+    document.getElementById("btn-close-route").onclick = () => routeFloat.classList.add("hidden");
     document.querySelectorAll("[data-close-overlay]").forEach(b => b.onclick = () => {
       document.getElementById("overlay-catalog").classList.add("hidden");
       document.getElementById("overlay-schedule").classList.add("hidden");
@@ -731,9 +762,9 @@
     loadParts();
     });
 
-    document.querySelectorAll(".chip[data-q]").forEach(c => c.onclick = () => { searchInput.value = c.dataset.q; loadParts(); });
-    document.getElementById("btn-show-all").onclick = () => { searchInput.value = ""; activeCategory = ""; activeNodeType = ""; loadParts(); };
-    document.getElementById("search-form").onsubmit = (e) => { e.preventDefault(); loadParts(); };
+    document.querySelectorAll(".chip[data-q]").forEach(c => c.onclick = () => { searchInput.value = c.dataset.q; searchInput.blur(); loadParts(); });
+    document.getElementById("btn-show-all").onclick = () => { searchInput.value = ""; activeCategory = ""; activeNodeType = ""; searchInput.blur(); loadParts(); };
+    document.getElementById("search-form").onsubmit = (e) => { e.preventDefault(); searchInput.blur(); loadParts(); };
     document.getElementById("preset-loc").onchange = (e) => {
       const [la, ln] = e.target.value.split(",").map(Number);
       originLatEl.value = la; originLngEl.value = ln;
@@ -797,10 +828,41 @@
           const data = await res.json();
           let list = (data.results || []).filter(i => !myUserId || i.user_id !== myUserId);
           if (activeNodeType) list = list.filter(i => i.node_type === activeNodeType);
+
+          // Pre-fetch live road route, traffic & ETA for the nearest 3 matches in parallel
+          const topCandidates = list.slice(0, 3);
+          await Promise.allSettled(topCandidates.map(async (item) => {
+            try {
+              const rRes = await fetch(`/api/route?o_lat=${oLat}&o_lng=${oLng}&d_lat=${item.lat}&d_lng=${item.lng}`);
+              if (rRes.ok) item._route = await rRes.json();
+            } catch {}
+          }));
+
+          // Pick the fastest (lowest duration_minutes) among top matches as BEST
+          let bestItem = null;
+          topCandidates.forEach(it => {
+            if (!bestItem) { bestItem = it; return; }
+            const tA = it._route ? it._route.duration_minutes : it.straight_km * 1.5;
+            const tB = bestItem._route ? bestItem._route.duration_minutes : bestItem.straight_km * 1.5;
+            if (tA < tB) bestItem = it;
+          });
+          bestUserId = bestItem ? bestItem.user_id : null;
+          if (bestItem) {
+            list = [bestItem, ...list.filter(i => i.user_id !== bestItem.user_id)];
+          }
+          selectedUserId = bestUserId;
           currentItems = list;
           document.getElementById("status-summary").textContent = `${list.length} matches • ${data.resolved_sku}`;
           resultsFloat.classList.remove("closed");
         } else {
+          bestUserId = null;
+          selectedUserId = null;
+          routeFloat.classList.add("hidden");
+          if (activePopup) { activePopup.remove(); activePopup = null; }
+          if (map.getSource("route-src")) {
+            map.getSource("route-src").setData({ type: "FeatureCollection", features: [] });
+          }
+          currentRouteGeo = null;
           // Show ALL other registered factories/users on the map (current user is shown as YOU marker)
           const [usersRes, catRes] = await Promise.all([
             fetch("/api/users"),
@@ -845,6 +907,19 @@
         document.getElementById("count-pill").textContent = currentItems.length;
         renderOriginMarker(oLat, oLng);
         renderAllViews();
+
+        // Smooth zoom-out animation framing YOU + nearest 3 green matches + auto-show best route
+        if (q && currentItems.length > 0) {
+          const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
+          currentItems.slice(0, 3).forEach(it => bounds.extend([it.lng, it.lat]));
+          map.fitBounds(bounds, {
+            padding: { top: 110, bottom: 90, left: 370, right: 90 },
+            duration: 1250,
+            essential: true,
+            maxZoom: 14
+          });
+          await selectSupplier(currentItems[0], { skipFit: true });
+        }
       } finally {
         document.getElementById("app-loader").classList.add("hidden");
       }
@@ -885,34 +960,48 @@
     }
 
     function renderAllViews() {
-      document.getElementById("cards-pane").innerHTML = currentItems.map((item, idx) => `
+      document.getElementById("cards-pane").innerHTML = currentItems.map((item, idx) => {
+        const isBest = item.user_id === bestUserId;
+        const r = item._route;
+        const etaBadge = r ? `<span class="mono" style="color:#059669;font-weight:700;">${r.duration_minutes} min</span> • ${r.distance_km} km` : `<strong class="mono">${item.straight_km} km</strong>`;
+        const trafficLine = r ? `<div style="font-size:10.5px;color:#059669;margin-top:2px;">${r.traffic_summary}</div>` : "";
+        return `
         <div class="supplier-card ${item.user_id === selectedUserId ? "active" : ""}" style="animation-delay:${idx * 45}ms" data-idx="${idx}">
           <div class="sc-row">
             <div class="part-thumb">${partSvg(item.category, 30)}</div>
             <div style="flex:1;min-width:0;">
-              <div style="display:flex;justify-content:space-between;gap:6px;">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
                 <div style="font-weight:700;font-size:12.5px;">#${idx + 1} ${item.factory_name} ${item.location_verified ? '<span style="color:#059669;font-size:10px;" title="Verified GPS Pin">✓</span>' : ''}</div>
-                <span class="badge ${item.is_exact_match ? "exact" : "eq"}">${item.is_exact_match ? "EXACT" : "EQUIV"}</span>
+                <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+                  ${isBest ? '<span class="badge exact" style="background:#059669;color:#fff;">BEST</span>' : ''}
+                  <span class="badge ${item.is_exact_match ? "exact" : "eq"}">${item.is_exact_match ? "EXACT" : "EQUIV"}</span>
+                </div>
               </div>
-              <div style="font-size:11px;color:#64748b;">${item.canonical_sku} • Qty ${item.quantity} • <strong class="mono">${item.straight_km} km</strong></div>
+              <div style="font-size:11px;color:#64748b;">${item.canonical_sku} • Qty ${item.quantity} • ${etaBadge}</div>
+              ${trafficLine}
             </div>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
       document.querySelectorAll("#cards-pane .supplier-card").forEach(el => el.onclick = () => selectSupplier(currentItems[Number(el.dataset.idx)]));
       bindSpotlight(".supplier-card, .cat-card");
 
       const isSearching = Boolean(searchInput.value.trim());
       markers.forEach(m => m.remove()); markers = [];
       currentItems.forEach((item) => {
-        const cityClass = isSearching
-          ? (item.straight_km <= 15.0 ? "same-city" : "other-city")
-          : "";
+        const isBest = isSearching && item.user_id === bestUserId;
+        const cityClass = isSearching ? "match-green" : "";
+        const bestClass = isBest ? "best-match" : "";
+        const r = item._route;
+        const tipExtra = r ? ` • ${r.duration_minutes} min (${r.traffic_summary})` : "";
+        const bestTag = isBest && r ? `<div class="best-pin-tag">BEST • ${r.duration_minutes} min</div>` : (isBest ? `<div class="best-pin-tag">BEST</div>` : "");
         const wrap = document.createElement("div");
-        wrap.className = `map-dot-wrap ${cityClass} ${item.user_id === selectedUserId ? "selected" : ""}`;
+        wrap.className = `map-dot-wrap ${cityClass} ${bestClass} ${item.user_id === selectedUserId ? "selected" : ""}`;
         wrap.innerHTML = `
+          ${bestTag}
           <div class="map-dot"></div>
-          <div class="map-dot-tip">${item.factory_name} • <span class="mono">${item.straight_km} km</span></div>
+          <div class="map-dot-tip">${item.factory_name} • <span class="mono">${r ? r.distance_km : item.straight_km} km</span>${tipExtra}</div>
         `;
         wrap.onclick = (e) => { e.stopPropagation(); selectSupplier(item); };
         markers.push(new maplibregl.Marker({ element: wrap, anchor: "center" }).setLngLat([item.lng, item.lat]).addTo(map));
@@ -950,12 +1039,16 @@
       });
     }
 
-    async function selectSupplier(item) {
+    async function selectSupplier(item, opts = {}) {
       selectedUserId = item.user_id;
-      renderAllViews();
       const oLat = Number(originLatEl.value), oLng = Number(originLngEl.value);
-      const res = await fetch(`/api/route?o_lat=${oLat}&o_lng=${oLng}&d_lat=${item.lat}&d_lng=${item.lng}`);
-      const route = await res.json();
+      let route = item._route;
+      if (!route) {
+        const res = await fetch(`/api/route?o_lat=${oLat}&o_lng=${oLng}&d_lat=${item.lat}&d_lng=${item.lng}`);
+        route = await res.json();
+        item._route = route;
+      }
+      renderAllViews();
 
       drawRouteLayer({
         type: "FeatureCollection",
@@ -965,23 +1058,36 @@
         }))
       });
 
-      const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
-      bounds.extend([item.lng, item.lat]);
-      map.fitBounds(bounds, { padding: { top: 90, bottom: 90, left: 90, right: 90 }, maxZoom: 14 });
+      if (!opts.skipFit) {
+        const bounds = new maplibregl.LngLatBounds([oLng, oLat], [oLng, oLat]);
+        bounds.extend([item.lng, item.lat]);
+        map.fitBounds(bounds, { padding: { top: 100, bottom: 100, left: 360, right: 100 }, duration: 1100, essential: true, maxZoom: 14 });
+      }
+
+      const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
+      const isBest = item.user_id === bestUserId;
+      document.getElementById("rd-name").textContent = (isBest ? "★ BEST: " : "") + item.factory_name;
+      document.getElementById("rd-eta").textContent = `${route.duration_minutes} min`;
+      document.getElementById("rd-dist").textContent = `${route.distance_km} km`;
+      document.getElementById("rd-sku").textContent = item.canonical_sku;
+      document.getElementById("tl-addr").textContent = `${route.traffic_summary} • ${item.address}`;
+      document.getElementById("rd-call").href = `tel:${item.contact_number}`;
+      document.getElementById("rd-nav").href = gmaps;
+      routeFloat.classList.remove("hidden");
 
       if (activePopup) activePopup.remove();
-      const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
-      activePopup = new maplibregl.Popup({ offset: 16, closeOnClick: false })
+      activePopup = new maplibregl.Popup({ offset: 18, closeOnClick: false })
         .setLngLat([item.lng, item.lat])
         .setHTML(`
           <div style="font-size:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px;">
-              <span style="font-weight:700;">${item.factory_name}</span>
+              <span style="font-weight:700;">${isBest ? "★ " : ""}${item.factory_name}</span>
               ${item.location_verified ? '<span style="color:#059669;font-size:10px;font-weight:700;">✓ Verified</span>' : ''}
             </div>
             <div style="font-size:11px;color:#64748b;margin-bottom:4px;">${item.address}</div>
-            <div style="font-size:11px;color:#0f172a;font-weight:600;margin-bottom:4px;">${item.canonical_sku} • ${route.distance_km} km (${route.duration_minutes} min)</div>
-            <div class="mono" style="font-size:10px;color:#059669;margin-bottom:8px;">${formatAgo(item.created_at)}</div>
+            <div style="font-size:11px;color:#0f172a;font-weight:600;margin-bottom:2px;">${item.canonical_sku} • ${route.distance_km} km (${route.duration_minutes} min)</div>
+            <div style="font-size:10.5px;color:#059669;font-weight:600;margin-bottom:4px;">${route.traffic_summary}</div>
+            <div class="mono" style="font-size:10px;color:#64748b;margin-bottom:8px;">${formatAgo(item.created_at)}</div>
             <div style="display:flex;gap:6px;">
               <a href="tel:${item.contact_number}" style="flex:1;text-align:center;background:#059669;color:#fff;padding:6px;border-radius:8px;text-decoration:none;font-weight:600;font-size:11px;">Call Now</a>
               <a href="${gmaps}" target="_blank" style="flex:1;text-align:center;background:#111827;color:#fff;padding:6px;border-radius:8px;text-decoration:none;font-weight:600;font-size:11px;">Go Now</a>
