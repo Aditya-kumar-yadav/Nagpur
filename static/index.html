@@ -248,7 +248,36 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
       padding: 6px 12px; font-size: 11px; display: flex; gap: 10px;
     }
-    .maplibregl-popup-content { border-radius: 14px !important; padding: 12px !important; box-shadow: 0 12px 28px rgba(15,23,42,0.16) !important; }
+    .maplibregl-popup-content { border-radius: 16px !important; padding: 14px !important; box-shadow: 0 12px 28px rgba(15,23,42,0.14) !important; }
+    .avatar-menu-wrap { position: relative; }
+    .avatar-btn {
+      width: 42px; height: 42px; border-radius: 999px;
+      background: #ffffff; border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(15,23,42,0.08);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 3px; transition: transform 0.15s;
+    }
+    .avatar-btn:hover { transform: scale(1.05); }
+    .avatar-inner {
+      width: 100%; height: 100%; border-radius: 999px;
+      background: #111827; color: #ffffff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-size: 13px; font-weight: 700;
+    }
+    .avatar-dropdown {
+      position: absolute; top: 50px; right: 0; width: 210px; z-index: 45;
+      background: #ffffff; border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: 0 16px 36px rgba(15,23,42,0.12); padding: 6px;
+    }
+    .ad-head { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; margin-bottom: 4px; }
+    .ad-item {
+      display: block; width: 100%; text-align: left; border: 0; background: transparent;
+      padding: 8px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 500;
+      color: #334155; text-decoration: none; cursor: pointer;
+    }
+    .ad-item:hover { background: #f4f5f7; color: #0f172a; }
+    .ad-item.danger { color: #dc2626; }
+    .ad-item.danger:hover { background: #fef2f2; }
     .hidden { display: none !important; }
 
     /* Dark Squircle Loader */
@@ -326,11 +355,20 @@
         </div>
 
         <a href="/upload/" class="pill-btn dark"><span class="rb-shiny">+ Upload Stock</span></a>
-        <a id="auth-nav-pill" href="/profile/" class="pill-btn" title="Factory Profile" style="padding:5px 12px 5px 6px;">
-          <span id="profile-avatar" style="width:26px;height:26px;border-radius:999px;background:#0a0a0a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;">P</span>
-          <span id="profile-label">Profile</span>
-        </a>
-        <button type="button" id="btn-top-logout" class="pill-btn" title="Sign Out">Sign Out</button>
+        <div class="avatar-menu-wrap">
+          <button type="button" id="btn-avatar-menu" class="avatar-btn" title="Account &amp; Profile">
+            <span id="profile-avatar" class="avatar-inner">P</span>
+          </button>
+          <div id="avatar-dropdown" class="avatar-dropdown hidden">
+            <div class="ad-head">
+              <div id="profile-label" style="font-weight:700;font-size:12.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Factory Account</div>
+              <div style="font-size:10.5px;color:#64748b;">MIDC Cluster Member</div>
+            </div>
+            <a href="/profile/" class="ad-item">Edit Profile &amp; GPS</a>
+            <a href="/upload/" class="ad-item">Upload Spare Stock</a>
+            <button type="button" id="btn-top-logout" class="ad-item danger">Sign Out</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -567,6 +605,13 @@
       document.getElementById("profile-label").textContent = savedName;
       document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
+    const avatarBtn = document.getElementById("btn-avatar-menu");
+    const avatarDrop = document.getElementById("avatar-dropdown");
+    avatarBtn.onclick = (e) => {
+      e.stopPropagation();
+      avatarDrop.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
@@ -583,6 +628,13 @@
       document.getElementById("profile-label").textContent = savedName;
       document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
+    const avatarBtn = document.getElementById("btn-avatar-menu");
+    const avatarDrop = document.getElementById("avatar-dropdown");
+    avatarBtn.onclick = (e) => {
+      e.stopPropagation();
+      avatarDrop.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
@@ -602,6 +654,13 @@
       document.getElementById("profile-label").textContent = savedName;
       document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
+    const avatarBtn = document.getElementById("btn-avatar-menu");
+    const avatarDrop = document.getElementById("avatar-dropdown");
+    avatarBtn.onclick = (e) => {
+      e.stopPropagation();
+      avatarDrop.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
@@ -778,6 +837,13 @@
       document.getElementById("profile-label").textContent = savedName;
       document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
     }
+    const avatarBtn = document.getElementById("btn-avatar-menu");
+    const avatarDrop = document.getElementById("avatar-dropdown");
+    avatarBtn.onclick = (e) => {
+      e.stopPropagation();
+      avatarDrop.classList.toggle("hidden");
+    };
+    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
     document.getElementById("btn-top-logout").onclick = () => {
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
