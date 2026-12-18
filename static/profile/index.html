@@ -91,9 +91,21 @@
     }
 
     #profile-map {
-      height: 230px; width: 100%; border-radius: 16px;
+      height: 260px; width: 100%; border-radius: 16px;
       border: 1px solid var(--border); margin: 12px 0 10px; overflow: hidden;
+      position: relative; background: #e5e7eb;
     }
+    .addr-suggest {
+      position: absolute; top: 44px; left: 0; right: 0; z-index: 40;
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(15,23,42,0.12); overflow: hidden;
+    }
+    .addr-opt {
+      display: block; width: 100%; text-align: left; border: 0; background: #fff;
+      padding: 9px 12px; font-size: 12px; color: #334155; cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .addr-opt:hover { background: #f4f5f7; color: #0f172a; }
 
     /* Review Summary Card (Step 4) */
     .summary-card {
@@ -217,20 +229,25 @@
     <!-- STEP 3: INDIA MAP PINPOINTING OR ADDRESS -->
     <section id="step-3" class="hidden">
       <h2 class="step-title">Pin Your Location in India</h2>
-      <p class="step-desc">Click anywhere on the India map, drag the pin, use GPS, or type your address.</p>
+      <p class="step-desc">Search your city/area, click anywhere on the map, or drag the pin onto your gate.</p>
 
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <input id="f-addr" class="m-input" placeholder="Type address (e.g. MIDC Hingna, Nagpur, Maharashtra)" style="flex:1;" />
+      <div style="position:relative;display:flex;gap:8px;margin-bottom:10px;">
+        <input id="f-addr" class="m-input" placeholder="Search address (e.g. Dhanbad, MIDC Hingna, Pune)..." style="flex:1;" autocomplete="off" />
         <button type="button" id="btn-geo" class="btn-outline" style="white-space:nowrap;">Find on Map</button>
+        <div id="addr-suggest" class="addr-suggest hidden"></div>
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <button type="button" id="btn-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My Current GPS</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btn-gps" class="btn-black" style="padding:7px 14px;font-size:11px;">Use My Current GPS</button>
+          <button type="button" id="btn-style-streets" class="btn-outline" style="padding:6px 12px;font-size:11px;">Streets</button>
+          <button type="button" id="btn-style-sat" class="btn-outline" style="padding:6px 12px;font-size:11px;">Satellite</button>
+        </div>
         <span id="meta-coords" class="mono" style="font-size:11px;color:#64748b;">21.11610, 78.98360</span>
       </div>
 
       <div id="profile-map"></div>
-      <div style="font-size:11px;color:#64748b;">Click anywhere on the map or drag the pin to your exact factory gate.</div>
+      <div style="font-size:11px;color:#64748b;">Click anywhere on the map or drag the pin — address updates automatically.</div>
 
       <div class="actions-foot">
         <button type="button" id="btn-3-back" class="btn-outline">← Back</button>
@@ -276,31 +293,87 @@
     function showErr(m) { errBox.textContent = m; errBox.classList.remove("hidden"); }
     function clearErr() { errBox.classList.add("hidden"); }
 
+    const MAP_STYLES = {
+      streets: {
+        version: 8,
+        sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "&copy; OpenStreetMap" } },
+        layers: [{ id: "osm", type: "raster", source: "osm" }]
+      },
+      sat: {
+        version: 8,
+        sources: { sat: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256 } },
+        layers: [{ id: "sat", type: "raster", source: "sat" }]
+      }
+    };
+
     function initMap() {
-      if (map) { setTimeout(() => map.resize(), 60); return; }
-      map = new maplibregl.Map({
-        container: "profile-map",
-        style: "https://tiles.openfreemap.org/styles/positron",
-        center: [pinLng, pinLat],
-        zoom: 5 // Starts showing India so user can zoom/click anywhere, or geocode/GPS snaps in
-      });
-      map.addControl(new maplibregl.NavigationControl(), "top-right");
-      marker = new maplibregl.Marker({ draggable: true, color: "#111827" }).setLngLat([pinLng, pinLat]).addTo(map);
-      marker.on("dragend", () => {
-        const ll = marker.getLngLat();
-        setPin(ll.lat, ll.lng, "gps_pin");
-      });
-      map.on("click", (e) => {
-        setPin(e.lngLat.lat, e.lngLat.lng, "gps_pin");
+      if (map) {
+        requestAnimationFrame(() => { map.resize(); map.setCenter([pinLng, pinLat]); });
+        return;
+      }
+      requestAnimationFrame(() => {
+        map = new maplibregl.Map({
+          container: "profile-map",
+          style: MAP_STYLES.streets,
+          center: [pinLng, pinLat],
+          zoom: 12
+        });
+        map.addControl(new maplibregl.NavigationControl(), "top-right");
+        marker = new maplibregl.Marker({ draggable: true, color: "#111827" }).setLngLat([pinLng, pinLat]).addTo(map);
+        marker.on("dragend", () => {
+          const ll = marker.getLngLat();
+          setPin(ll.lat, ll.lng, "gps_pin", true);
+        });
+        map.on("click", (e) => {
+          setPin(e.lngLat.lat, e.lngLat.lng, "gps_pin", true);
+        });
+        map.on("load", () => map.resize());
       });
     }
 
-    function setPin(lat, lng, src) {
+    document.getElementById("btn-style-streets").onclick = () => { if (map) map.setStyle(MAP_STYLES.streets); };
+    document.getElementById("btn-style-sat").onclick = () => { if (map) map.setStyle(MAP_STYLES.sat); };
+
+    async function setPin(lat, lng, src, reverseFill = false) {
       pinLat = Number(lat); pinLng = Number(lng); pinSource = src;
       document.getElementById("meta-coords").textContent = `${pinLat.toFixed(5)}, ${pinLng.toFixed(5)} (${src})`;
       if (marker) marker.setLngLat([pinLng, pinLat]);
       if (map) map.flyTo({ center: [pinLng, pinLat], zoom: 14 });
+      if (reverseFill) {
+        try {
+          const r = await fetch(`/api/geocode/reverse?lat=${pinLat}&lng=${pinLng}`);
+          const d = await r.json();
+          if (d.display_name) document.getElementById("f-addr").value = d.display_name;
+        } catch {}
+      }
     }
+
+    // Live Indian Address Autocomplete
+    let suggestTimer = null;
+    const addrInput = document.getElementById("f-addr");
+    const suggestBox = document.getElementById("addr-suggest");
+    addrInput.oninput = () => {
+      clearTimeout(suggestTimer);
+      const q = addrInput.value.trim();
+      if (q.length < 3) { suggestBox.classList.add("hidden"); return; }
+      suggestTimer = setTimeout(async () => {
+        const res = await fetch(`/api/geocode/suggest?q=${encodeURIComponent(q)}`);
+        const list = await res.json();
+        if (!list.length) { suggestBox.classList.add("hidden"); return; }
+        suggestBox.innerHTML = list.map((item, idx) =>
+          `<button type="button" class="addr-opt" data-sidx="${idx}">${item.display_name}</button>`
+        ).join("");
+        suggestBox.classList.remove("hidden");
+        suggestBox.querySelectorAll(".addr-opt").forEach(btn => {
+          btn.onclick = () => {
+            const picked = list[Number(btn.dataset.sidx)];
+            addrInput.value = picked.display_name;
+            suggestBox.classList.add("hidden");
+            setPin(picked.lat, picked.lng, "geocoded", false);
+          };
+        });
+      }, 300);
+    };
 
     function goStep(step) {
       clearErr();

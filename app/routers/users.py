@@ -302,3 +302,44 @@ async def geocode_address(q: str = Query(..., min_length=2)):
         display_name="MIDC Hingna Industrial Estate, Nagpur (Offline Fallback)",
         provider="cluster-fallback",
     )
+
+
+@router.get("/api/geocode/suggest")
+async def geocode_suggest(q: str = Query(..., min_length=2)):
+    """Return top 5 Indian address/city suggestions from Nominatim."""
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            r = await client.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={"q": q, "countrycodes": "in", "format": "json", "limit": 5},
+                headers={"User-Agent": "PartPulse-Nagpur/1.0"},
+            )
+            if r.status_code == 200:
+                return [
+                    {
+                        "lat": round(float(h["lat"]), 6),
+                        "lng": round(float(h["lon"]), 6),
+                        "display_name": h.get("display_name", q),
+                    }
+                    for h in r.json()
+                ]
+    except Exception:
+        pass
+    return []
+
+
+@router.get("/api/geocode/reverse")
+async def geocode_reverse(lat: float = Query(...), lng: float = Query(...)):
+    """Convert clicked/dragged map coordinates into a readable address."""
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            r = await client.get(
+                "https://nominatim.openstreetmap.org/reverse",
+                params={"lat": lat, "lon": lng, "format": "json"},
+                headers={"User-Agent": "PartPulse-Nagpur/1.0"},
+            )
+            if r.status_code == 200 and r.json().get("display_name"):
+                return {"display_name": r.json()["display_name"]}
+    except Exception:
+        pass
+    return {"display_name": f"{lat:.5f}, {lng:.5f} (Pinned in India)"}
