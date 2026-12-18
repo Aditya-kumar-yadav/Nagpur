@@ -984,13 +984,20 @@
       markers.forEach(m => m.remove()); markers = [];
       currentItems.forEach((item) => {
         const isBest = isSearching && item.user_id === bestUserId;
+        const isSelected = item.user_id === selectedUserId;
         const cityClass = isSearching ? "match-green" : "";
-        const bestClass = isBest ? "best-match" : "";
+        const activePulseClass = (isSearching && (isSelected || (!selectedUserId && isBest))) ? "best-match" : "";
         const r = item._route;
         const tipExtra = r ? ` • ${r.duration_minutes} min (${r.traffic_summary})` : "";
-        const bestTag = isBest && r ? `<div class="best-pin-tag">BEST • ${r.duration_minutes} min</div>` : (isBest ? `<div class="best-pin-tag">BEST</div>` : "");
+        let bestTag = "";
+        if (isSearching && isSelected) {
+          const label = isBest ? "BEST" : "FINAL PICK";
+          bestTag = r ? `<div class="best-pin-tag">${label} • ${r.duration_minutes} min</div>` : `<div class="best-pin-tag">${label}</div>`;
+        } else if (isBest && !selectedUserId) {
+          bestTag = r ? `<div class="best-pin-tag">BEST • ${r.duration_minutes} min</div>` : `<div class="best-pin-tag">BEST</div>`;
+        }
         const wrap = document.createElement("div");
-        wrap.className = `map-dot-wrap ${cityClass} ${bestClass} ${item.user_id === selectedUserId ? "selected" : ""}`;
+        wrap.className = `map-dot-wrap ${cityClass} ${activePulseClass} ${isSelected ? "selected" : ""}`;
         wrap.innerHTML = `
           ${bestTag}
           <div class="map-dot"></div>
@@ -1051,6 +1058,50 @@
       }
     });
 
+    let routeAnimRaf = null;
+    function animateRouteLayer(geojson) {
+      if (routeAnimRaf) { cancelAnimationFrame(routeAnimRaf); routeAnimRaf = null; }
+      const features = geojson?.features || [];
+      if (!features.length) { drawRouteLayer(geojson); return; }
+
+      // Flatten all segment points with their color so we can progressively draw the line
+      const allSegs = features.map(f => ({
+        color: f.properties?.color || "#059669",
+        coords: f.geometry?.coordinates || []
+      })).filter(s => s.coords.length >= 2);
+      const totalPts = allSegs.reduce((acc, s) => acc + s.coords.length, 0);
+      if (totalPts < 4) { drawRouteLayer(geojson); return; }
+
+      const startTime = performance.now();
+      const duration = 550;
+      function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        let budget = Math.max(2, Math.floor(eased * totalPts));
+        const partial = [];
+        for (const seg of allSegs) {
+          if (budget <= 0) break;
+          const take = Math.min(seg.coords.length, budget);
+          if (take >= 2) {
+            partial.push({
+              type: "Feature",
+              properties: { color: seg.color },
+              geometry: { type: "LineString", coordinates: seg.coords.slice(0, take) }
+            });
+          }
+          budget -= seg.coords.length;
+        }
+        drawRouteLayer({ type: "FeatureCollection", features: partial });
+        if (t < 1) {
+          routeAnimRaf = requestAnimationFrame(step);
+        } else {
+          drawRouteLayer(geojson);
+          routeAnimRaf = null;
+        }
+      }
+      routeAnimRaf = requestAnimationFrame(step);
+    }
+
     async function selectSupplier(item, opts = {}) {
       selectedUserId = item.user_id;
       const oLat = Number(originLatEl.value), oLng = Number(originLngEl.value);
@@ -1062,7 +1113,7 @@
       }
       renderAllViews();
 
-      drawRouteLayer({
+      animateRouteLayer({
         type: "FeatureCollection",
         features: (route.segments || []).map((seg, i) => ({
           type: "Feature", properties: { id: i, color: seg.color },
@@ -1073,16 +1124,16 @@
       if (!opts.skipFit) {
         map.flyTo({
           center: [item.lng, item.lat],
-          zoom: 14.5,
-          duration: 1100,
+          zoom: 15.2,
+          duration: 1200,
           essential: true,
-          curve: 1.35
+          curve: 1.45
         });
       }
 
       const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`;
       const isBest = item.user_id === bestUserId;
-      document.getElementById("rd-name").textContent = (isBest ? "★ BEST: " : "") + item.factory_name;
+      document.getElementById("rd-name").textContent = (isBest ? "★ BEST: " : "✓ FINAL PICK: ") + item.factory_name;
       document.getElementById("rd-eta").textContent = `${route.duration_minutes} min`;
       document.getElementById("rd-dist").textContent = `${route.distance_km} km`;
       document.getElementById("rd-sku").textContent = item.canonical_sku;
