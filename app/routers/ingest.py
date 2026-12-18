@@ -6,10 +6,26 @@ from app.db import get_db
 from app.models import SparePart, UserNode
 from app.routers.users import sync_postgres_point
 from app.schemas import IngestCommitRequest
-from app.services.extractor import extract_from_file, extract_from_text
+from app.services.extractor import extract_from_file, extract_from_text, prescan_file_offline
 from app.services.matcher import fetch_equivalents
 
 router = APIRouter(tags=["ingest"])
+
+
+@router.post("/api/ingest/prescan")
+async def ingest_prescan(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fast 100% offline pre-scan (zero LLM) while the UI progress bar is loading."""
+    eq_rows = await fetch_equivalents(db)
+    content = await file.read()
+    return prescan_file_offline(
+        content,
+        file.filename or "upload.bin",
+        (file.content_type or "").lower(),
+        eq_rows,
+    )
 
 
 @router.post("/api/ingest")

@@ -832,6 +832,26 @@ unknown hydraulic gasket 44mm qty 3</textarea>
         selectedFile = null; fileInput.value = ""; queueSection.classList.add("hidden");
       };
 
+      // Trigger fast offline zero-LLM pre-scan while progress bar animates
+      const preFd = new FormData();
+      preFd.append("file", file);
+      fetch("/api/ingest/prescan", { method: "POST", body: preFd })
+        .then(r => r.json())
+        .then(pre => {
+          const st = document.getElementById("q-status");
+          if (st && pre.summary) {
+            st.textContent = pre.summary;
+            st.className = "status-ok";
+          }
+          if (pre.items && pre.items.length > 0) {
+            const prev = document.getElementById("q-preview");
+            const hintHtml = `<div style="margin-top:6px;font-size:11px;color:#047857;font-weight:600;">Pre-detected: ${pre.items.map(i => i.canonical_sku).slice(0, 4).join(", ")}</div>`;
+            prev.classList.remove("hidden");
+            prev.insertAdjacentHTML("beforeend", hintHtml);
+          }
+        })
+        .catch(() => {});
+
       // Smooth upload progress animation + preview rendering
       let pct = 20;
       const timer = setInterval(() => {
@@ -843,9 +863,6 @@ unknown hydraulic gasket 44mm qty 3</textarea>
         if (pct >= 100) {
           clearInterval(timer);
           document.getElementById("q-size").textContent = `${sizeStr} / ${sizeStr}`;
-          const st = document.getElementById("q-status");
-          st.textContent = "Ready to Scan";
-          st.className = "status-ok";
         }
       }, 90);
 

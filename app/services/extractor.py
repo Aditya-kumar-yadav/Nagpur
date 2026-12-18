@@ -76,6 +76,88 @@ def _to_extracted_item(
     )
 
 
+def prescan_file_offline(
+    file_bytes: bytes,
+    filename: str,
+    content_type: str,
+    eq_rows: list[EquivalentPart] | None = None,
+) -> dict:
+    """
+    Fast, 100% offline pre-scan (ZERO LLM calls) executed while the file is loading in the UI.
+    - Images: inspects resolution/format via Pillow + filename hints.
+    - CSV/XLSX/PDF: extracts raw rows/text offline with RapidFuzz pre-matching.
+    """
+    ext = Path(filename).suffix.lower()
+
+    if content_type.startswith("image/") or ext in (".png", ".jpg", ".jpeg", ".webp"):
+        dims = "unknown"
+        try:
+            from PIL import Image
+
+            with Image.open(io.BytesIO(file_bytes)) as img:
+                dims = f"{img.width}x{img.height} {img.format or ext.strip('.').upper()}"
+        except Exception:
+            pass
+        hint_items = extract_from_text(Path(filename).stem.replace("_", " ").replace("-", " "), eq_rows)
+        return {
+            "kind": "image",
+            "summary": f"Offline Pre-Scan: {dims} • Ready for Gemini-3-Flash OCR",
+            "items": [i.model_dump() for i in hint_items if i.confidence >= 0.65],
+        }
+
+    if ext == ".csv":
+        items = extract_from_file(file_bytes, filename, content_type, eq_rows)
+        return {
+            "kind": "csv",
+            "summary": f"Offline Pre-Scan: {len(items)} CSV rows matched via RapidFuzz",
+            "items": [i.model_dump() for i in items],
+        }
+
+    if ext in (".xlsx", ".xlsm"):
+        try:
+            import openpyxl
+
+            wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True)
+            ws = wb.active
+            items = []
+            for idx, row in enumerate(ws.iter_rows(values_only=True)):
+                vals = [str(v).strip() for v in row if v is not None and str(v).strip()]
+                if not vals or (idx == 0 and any(k in vals[0].lower() for k in ("item", "desc", "part"))):
+                    continue
+                items.append(
+                    _to_extracted_item(
+                        " ".join(vals[:2]),
+                        _extract_qty(" ".join(vals)),
+                        eq_rows,
+                        source_type="csv",
+                        extraction_model="offline-prescan-openpyxl",
+                    )
+                )
+            return {
+                "kind": "xlsx",
+                "summary": f"Offline Pre-Scan: {len(items)} Excel rows pre-matched",
+                "items": [i.model_dump() for i in items],
+            }
+        except Exception:
+            pass
+
+    if ext == ".pdf":
+        raw_ascii = " ".join(re.findall(r"[A-Za-z0-9\-/]{3,}", file_bytes.decode("latin-1", errors="ignore")))
+        items = [i for i in extract_from_text(raw_ascii[:4000], eq_rows) if i.confidence >= 0.78]
+        return {
+            "kind": "pdf",
+            "summary": f"Offline Pre-Scan: PDF ({len(file_bytes) // 1024} KB) • {len(items)} SKU hints found, ready for Docling/LLM",
+            "items": [i.model_dump() for i in items[:10]],
+        }
+
+    items = extract_from_text(file_bytes.decode("utf-8", errors="ignore"), eq_rows)
+    return {
+        "kind": "text",
+        "summary": f"Offline Pre-Scan: {len(items)} text rows pre-matched",
+        "items": [i.model_dump() for i in items],
+    }
+
+
 def extract_from_file(
     file_bytes: bytes,
     filename: str,
