@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, text
@@ -6,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import get_db
 from app.models import UserNode
-from app.schemas import GeocodeResultOut, NewOwnerIn, UserLocationUpdateIn, UserNodeOut
+from app.schemas import AuthLoginIn, AuthSignupIn, GeocodeResultOut, NewOwnerIn, UserLocationUpdateIn, UserNodeOut
 from app.services.geo_search import haversine_km
 
 router = APIRouter(tags=["users"])
@@ -33,6 +35,61 @@ async def sync_postgres_point(db: AsyncSession, user_id: str, lat: float, lng: f
             ),
             {"lng": lng, "lat": lat, "uid": user_id},
         )
+
+
+def _hash_password(password: str, salt: str | None = None) -> str:
+    s = salt or secrets.token_hex(8)
+    digest = hashlib.sha256(f"{s}:{password}".encode("utf-8")).hexdigest()
+    return f"{s}${digest}"
+
+
+def _verify_password(password: str, stored: str | None) -> bool:
+    if not stored or "$" not in stored:
+        return False
+    salt, _ = stored.split("$", 1)
+    return secrets.compare_digest(_hash_password(password, salt), stored)
+
+
+@router.post("/api/auth/signup", response_model=UserNodeOut)
+async def signup_user(payload: AuthSignupIn, db: AsyncSession = Depends(get_db)):
+    email_norm = payload.email.strip().lower()
+    existing = (await db.execute(select(UserNode).where(UserNode.email == email_norm))).scalar_one_or_none()
+    if existing:
+        raise HTTPException(status_code=400, detail="An account with this email already exists")
+
+    node = UserNode(
+        email=email_norm,
+        password_hash=_hash_password(payload.password),
+        factory_name=payload.factory_name,
+        node_type=payload.node_type,
+        contact_number=payload.contact_number,
+        gst_number=payload.gst_number,
+        address=payload.address or "Nagpur MIDC",
+        lat=payload.lat,
+        lng=payload.lng,
+        location_source=payload.location_source,
+        location_verified=payload.location_source in ("gps_pin", "geocoded"),
+    )
+    db.add(node)
+    await db.flush()
+    await sync_postgres_point(db, node.id, node.lat, node.lng)
+    await db.commit()
+    await db.refresh(node)
+
+    out = UserNodeOut.model_validate(node)
+    out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    return out
+
+
+@router.post("/api/auth/login", response_model=UserNodeOut)
+async def login_user(payload: AuthLoginIn, db: AsyncSession = Depends(get_db)):
+    email_norm = payload.email.strip().lower()
+    node = (await db.execute(select(UserNode).where(UserNode.email == email_norm))).scalar_one_or_none()
+    if not node or not _verify_password(payload.password, node.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    out = UserNodeOut.model_validate(node)
+    out.outside_cluster_warning = is_outside_cluster(node.lat, node.lng)
+    return out
 
 
 @router.get("/api/auth/config")

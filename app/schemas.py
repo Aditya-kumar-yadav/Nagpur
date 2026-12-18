@@ -91,9 +91,20 @@ class IngestCommitRequest(BaseModel):
         return self
 
 
+class AuthLoginIn(BaseModel):
+    email: str = Field(..., min_length=3, max_length=200)
+    password: str = Field(..., min_length=4, max_length=200)
+
+
+class AuthSignupIn(NewOwnerIn):
+    email: str = Field(..., min_length=3, max_length=200)
+    password: str = Field(..., min_length=4, max_length=200)
+
+
 class UserNodeOut(BaseModel):
     id: str
     clerk_user_id: str | None = None
+    email: str | None = None
     factory_name: str
     node_type: str
     contact_number: str

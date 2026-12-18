@@ -16,6 +16,8 @@ class UserNode(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     clerk_user_id: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    email: Mapped[str | None] = mapped_column(String(200), nullable=True, unique=True, index=True)
+    password_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
     factory_name: Mapped[str] = mapped_column(String(200), nullable=False)
     node_type: Mapped[str] = mapped_column(String(40), nullable=False)  # factory | dealer | repair_shop
     contact_number: Mapped[str] = mapped_column(String(40), nullable=False)
