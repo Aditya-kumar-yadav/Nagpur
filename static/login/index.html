@@ -336,7 +336,10 @@
     function finishAuth(user) {
       localStorage.setItem("partpulse_user_id", user.id);
       localStorage.setItem("partpulse_user_name", user.factory_name);
-      window.location.href = "/";
+      if (user.email) localStorage.setItem("partpulse_user_email", user.email);
+      else localStorage.removeItem("partpulse_user_email");
+      if (user.node_type) localStorage.setItem("partpulse_user_role", user.node_type);
+      window.location.replace("/");
     }
 
     // Standard Email Sign In
@@ -410,70 +413,190 @@
       }
     };
 
-    // Clerk Google OAuth Handler
-    async function triggerGoogleOAuth() {
-      clearErr();
-      if (!clerkInst || !clerkInst.client) {
-        return showErr("Clerk is still initializing. Please wait 1 second or use Email below.");
+    // Clerk Google OAuth Handler (race-free & loop-free)
+    let isResolvingClerk = false;
+    let clerkInitStarted = false;
+
+    function isClerkCallbackUrl() {
+      const s = window.location.search || "";
+      const h = window.location.hash || "";
+      return (
+        h.includes("sso-callback") ||
+        s.includes("__clerk") ||
+        s.includes("created_session_id") ||
+        s.includes("rotating_token_nonce")
+      );
+    }
+
+    function clearCallbackUrl() {
+      if (window.location.search || window.location.hash) {
+        window.history.replaceState({}, document.title, "/login");
       }
+    }
+
+    async function waitForClerk(timeoutMs = 8000) {
+      if (window.Clerk) return window.Clerk;
+      const start = Date.now();
+      return new Promise((resolve) => {
+        const timer = setInterval(() => {
+          if (window.Clerk) {
+            clearInterval(timer);
+            resolve(window.Clerk);
+          } else if (Date.now() - start >= timeoutMs) {
+            clearInterval(timer);
+            resolve(null);
+          }
+        }, 100);
+      });
+    }
+
+    async function ensureClerkReady() {
+      if (clerkInst && clerkInst.loaded) return clerkInst;
+      const inst = await waitForClerk();
+      if (!inst) return null;
+      clerkInst = inst;
+      if (!clerkInst.loaded) {
+        await clerkInst.load();
+      }
+      return clerkInst;
+    }
+
+    async function getClerkTokenWithRetry(inst) {
+      for (let i = 0; i < 4; i++) {
+        const tok = await inst.session?.getToken?.({ skipCache: i > 0 });
+        if (tok) return tok;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      return null;
+    }
+
+    async function triggerGoogleOAuth(mode = "signin") {
+      clearErr();
+      const btn = document.getElementById(mode === "signup" ? "btn-google-signup" : "btn-google-signin");
+      if (btn) btn.disabled = true;
       try {
-        await clerkInst.client.signIn.authenticateWithRedirect({
+        const inst = await ensureClerkReady();
+        if (!inst || !inst.client) {
+          return showErr("Google Sign-In is still initializing. Please try again in a moment or use Email below.");
+        }
+
+        // If a stale Clerk browser session lingered after PartPulse logout, clear it so Google shows the account chooser cleanly
+        if (inst.user) {
+          try { await inst.signOut(); } catch {}
+        }
+
+        const callbackUrl = `${window.location.origin}/login#/sso-callback`;
+        const completeUrl = `${window.location.origin}/login?oauth=done`;
+        sessionStorage.setItem("partpulse_oauth_pending", "1");
+        const starter = mode === "signup" ? inst.client.signUp : inst.client.signIn;
+        await starter.authenticateWithRedirect({
           strategy: "oauth_google",
-          redirectUrl: `${window.location.origin}/login`,
-          redirectUrlComplete: `${window.location.origin}/login`
+          redirectUrl: callbackUrl,
+          redirectUrlComplete: completeUrl,
         });
       } catch (err) {
-        try {
-          clerkInst.openSignIn({ redirectUrl: `${window.location.origin}/login` });
-        } catch {
-          showErr("Enable Google SSO in your Clerk Dashboard (SSO Connections -> Google) or use Email below.");
-        }
+        sessionStorage.removeItem("partpulse_oauth_pending");
+        const msg = err?.errors?.[0]?.longMessage || err?.errors?.[0]?.message || err?.message || "";
+        showErr(msg || "Could not start Google Sign-In. Please check Clerk Google SSO settings or use Email below.");
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
-    document.getElementById("btn-google-signin").onclick = triggerGoogleOAuth;
-    document.getElementById("btn-google-signup").onclick = triggerGoogleOAuth;
+    document.getElementById("btn-google-signin").onclick = () => triggerGoogleOAuth("signin");
+    document.getElementById("btn-google-signup").onclick = () => triggerGoogleOAuth("signup");
 
     async function resolveClerkSession() {
-      if (!clerkInst?.user) return;
-      const token = await clerkInst.session?.getToken();
-      if (token) {
-        const res = await fetch("/api/auth/clerk-session", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.user && data.user.id) {
-            finishAuth(data.user);
-          } else {
-            openProfilePage({ clerk_user_id: data.clerk_user_id });
-          }
+      if (isResolvingClerk || !clerkInst?.user) return;
+      isResolvingClerk = true;
+      try {
+        clearErr();
+        const token = await getClerkTokenWithRetry(clerkInst);
+        if (!token) {
+          showErr("Google sign-in completed, but no active session token was found. Please try again.");
           return;
         }
+        const res = await fetch("/api/auth/clerk-session", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          showErr(d.detail || "Could not verify your Google session with the server.");
+          return;
+        }
+        const data = await res.json();
+        clearCallbackUrl();
+        if (data.user && data.user.id) {
+          finishAuth(data.user);
+        } else {
+          await openProfilePage({ clerk_user_id: data.clerk_user_id });
+        }
+      } catch (err) {
+        showErr(err?.message || "Network error while completing Google sign-in.");
+      } finally {
+        isResolvingClerk = false;
       }
-      const r = await fetch(`/api/users/by-clerk/${encodeURIComponent(clerkInst.user.id)}`);
-      const existing = await r.json();
-      if (existing && existing.id) finishAuth(existing);
-      else openProfilePage({ clerk_user_id: clerkInst.user.id });
     }
 
-    window.addEventListener("load", async () => {
-      if (window.Clerk) {
+    async function initClerkAuth() {
+      if (clerkInitStarted) return;
+      clerkInitStarted = true;
+      const inst = await ensureClerkReady();
+      if (!inst) return;
+
+      const cameFromCallback = isClerkCallbackUrl();
+      const oauthDone = window.location.search.includes("oauth=done");
+      const oauthPending = sessionStorage.getItem("partpulse_oauth_pending") === "1";
+
+      if (cameFromCallback) {
         try {
-          clerkInst = window.Clerk;
-          await clerkInst.load();
-          if (window.location.search.includes("__clerk") || window.location.hash.includes("sso-callback")) {
-            try { await clerkInst.handleRedirectCallback(); } catch {}
+          await inst.handleRedirectCallback(
+            {
+              redirectUrl: `${window.location.origin}/login?oauth=done`,
+              afterSignInUrl: `${window.location.origin}/login?oauth=done`,
+              afterSignUpUrl: `${window.location.origin}/login?oauth=done`,
+              signInFallbackRedirectUrl: `${window.location.origin}/login?oauth=done`,
+              signUpFallbackRedirectUrl: `${window.location.origin}/login?oauth=done`,
+              transferable: true,
+            },
+            async () => {
+              // Prevent Clerk from hard-reloading /login in a loop before exchanging the session cookie
+              clearCallbackUrl();
+            }
+          );
+        } catch (err) {
+          console.error("Clerk OAuth callback error:", err);
+          const msg = err?.errors?.[0]?.longMessage || err?.errors?.[0]?.message || err?.message || "";
+          clearCallbackUrl();
+          if (msg) showErr(`Google sign-in could not finish: ${msg}`);
+        }
+
+        // If handleRedirectCallback created a session without activating it, activate it explicitly
+        if (!inst.user) {
+          const createdSid = inst.client?.signIn?.createdSessionId || inst.client?.signUp?.createdSessionId;
+          if (createdSid && typeof inst.setActive === "function") {
+            try { await inst.setActive({ session: createdSid }); } catch {}
           }
-          if (clerkInst.user) {
-            await resolveClerkSession();
-          } else {
-            clerkInst.addListener(({ user }) => {
-              if (user) resolveClerkSession();
-            });
-          }
-        } catch {}
+        }
+        clearCallbackUrl();
       }
+
+      if (cameFromCallback || oauthDone || (oauthPending && inst.user)) {
+        sessionStorage.removeItem("partpulse_oauth_pending");
+        if (inst.user) {
+          await resolveClerkSession();
+        } else if (oauthDone) {
+          clearCallbackUrl();
+          showErr("Google sign-in did not establish a session. Please try again.");
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initClerkAuth().catch((err) => {
+        console.error("Clerk init error:", err);
+      });
     });
   </script>
 </body>

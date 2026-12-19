@@ -149,6 +149,7 @@ async def verify_clerk_session(
             token,
             signing_key.key,
             algorithms=["RS256"],
+            leeway=60,
             options={"verify_aud": False},
         )
         clerk_uid = claims.get("sub")
