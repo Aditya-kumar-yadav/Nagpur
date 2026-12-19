@@ -370,34 +370,302 @@
     }
     .maplibregl-popup-content { border-radius: 16px !important; padding: 14px !important; box-shadow: 0 12px 28px rgba(15,23,42,0.14) !important; }
     .avatar-menu-wrap { position: relative; }
+    .top-float:has(#avatar-dropdown[data-open="true"]) { z-index: 40; }
     .avatar-btn {
       width: 42px; height: 42px; border-radius: 999px;
       background: #ffffff; border: 1px solid var(--border);
       box-shadow: 0 8px 24px rgba(15,23,42,0.08);
       display: flex; align-items: center; justify-content: center;
-      cursor: pointer; padding: 3px; transition: transform 0.15s;
+      cursor: pointer; padding: 3px;
+      transition: transform 0.16s cubic-bezier(0.22,1,0.36,1), box-shadow 0.16s ease, border-color 0.16s ease;
     }
-    .avatar-btn:hover { transform: scale(1.05); }
+    .avatar-btn:hover { transform: scale(1.04); border-color: #cbd5e1; }
+    .avatar-btn[aria-expanded="true"] {
+      border-color: #111827;
+      box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.12), 0 8px 24px rgba(15,23,42,0.10);
+    }
+    .avatar-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .avatar-inner {
       width: 100%; height: 100%; border-radius: 999px;
       background: #111827; color: #ffffff;
       display: flex; align-items: center; justify-content: center;
       font-family: var(--font-display); font-size: 13px; font-weight: 700;
+      letter-spacing: 0.02em; user-select: none;
     }
+
+    /* Premium SaaS Account Dropdown Menu */
     .avatar-dropdown {
-      position: absolute; top: 50px; right: 0; width: 210px; z-index: 45;
-      background: #ffffff; border: 1px solid var(--border); border-radius: 16px;
-      box-shadow: 0 16px 36px rgba(15,23,42,0.12); padding: 6px;
+      width: min(288px, calc(100vw - 24px));
+      max-height: calc(100dvh - 80px);
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06);
+      color: var(--text);
+      z-index: 70;
     }
-    .ad-head { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; margin-bottom: 4px; }
+    .avatar-dropdown[popover] {
+      margin: 0;
+      border: 1px solid var(--border);
+    }
+    @supports (position-area: block-end) {
+      .avatar-dropdown[popover] {
+        position-area: block-end span-inline-start;
+        inset: auto;
+        margin-top: 8px;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+      }
+    }
+    @supports not (position-area: block-end) {
+      .avatar-dropdown[popover] {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+      }
+    }
+    .avatar-dropdown:not([popover]) {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+      display: none;
+    }
+    .avatar-dropdown:not([popover])[data-open="true"] {
+      display: block;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .avatar-dropdown[popover] {
+        opacity: 0;
+        translate: 0 -6px;
+        scale: 0.97;
+        transform-origin: top right;
+        transition: opacity, translate, scale, display, overlay;
+        transition-duration: 0.16s;
+        transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        transition-behavior: allow-discrete;
+      }
+      .avatar-dropdown[popover]:popover-open {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+        transition-duration: 0.18s;
+      }
+      @starting-style {
+        .avatar-dropdown[popover]:popover-open {
+          opacity: 0;
+          translate: 0 -6px;
+          scale: 0.97;
+        }
+      }
+      .avatar-dropdown:not([popover])[data-open="true"] {
+        animation: pp-menu-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .avatar-dropdown:not([popover])[data-closing="true"] {
+        display: block;
+        animation: pp-menu-out 0.13s ease-in forwards;
+      }
+    }
+    @keyframes pp-menu-in {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pp-menu-out {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    }
+
+    .ad-head {
+      display: flex; align-items: center; gap: 11px;
+      padding: 10px 10px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 6px;
+    }
+    .ad-head-avatar {
+      width: 40px; height: 40px; border-radius: 999px; flex-shrink: 0;
+      background: #111827; color: #ffffff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-size: 14px; font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .ad-head-meta { min-width: 0; flex: 1; }
+    .ad-name {
+      font-family: var(--font-display); font-weight: 700; font-size: 13.5px; color: #0f172a;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+    }
+    .ad-email {
+      font-size: 11.5px; color: #64748b; margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+    }
+    .ad-role-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+      background: #f1f5f9; color: #334155;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .ad-menu-list { display: flex; flex-direction: column; gap: 2px; }
     .ad-item {
-      display: block; width: 100%; text-align: left; border: 0; background: transparent;
-      padding: 8px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 500;
-      color: #334155; text-decoration: none; cursor: pointer;
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; text-align: left; border: 0; background: transparent;
+      padding: 9px 10px; border-radius: 10px;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+      color: #1e293b; text-decoration: none; cursor: pointer;
+      line-height: 1.2;
+      transition: background-color 0.14s ease, color 0.14s ease;
     }
-    .ad-item:hover { background: #f4f5f7; color: #0f172a; }
+    .ad-item:hover:not(:disabled) {
+      background: #f4f5f7; color: #0f172a;
+      transform: none; box-shadow: none;
+    }
+    .ad-item:active:not(:disabled) { transform: scale(0.99); }
+    .ad-item:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; background: #f4f5f7; }
+    .ad-icon {
+      width: 16px; height: 16px; flex-shrink: 0; color: #64748b;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .ad-item:hover .ad-icon, .ad-item:focus-visible .ad-icon { color: #0f172a; }
+    .ad-item-text { flex: 1; min-width: 0; }
+    .ad-item-sub { display: block; font-size: 10.5px; font-weight: 400; color: #64748b; margin-top: 2px; }
+    .ad-sep { border: 0; border-top: 1px solid #f1f5f9; margin: 6px 4px; }
     .ad-item.danger { color: #dc2626; }
-    .ad-item.danger:hover { background: #fef2f2; }
+    .ad-item.danger .ad-icon { color: #dc2626; }
+    .ad-item.danger:hover:not(:disabled),
+    .ad-item.danger:focus-visible { background: #fef2f2; color: #b91c1c; }
+    .ad-item.danger:hover .ad-icon { color: #b91c1c; }
+
+    /* Profile / Settings / Help Modals */
+    .pp-dialog {
+      width: min(500px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px);
+      padding: 0; border: 1px solid var(--border); border-radius: 22px;
+      background: #ffffff; color: var(--text);
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+    }
+    .pp-dialog::backdrop {
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(4px);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .pp-dialog[open] { animation: pp-modal-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    }
+    @keyframes pp-modal-in {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pp-dialog-inner { display: flex; flex-direction: column; max-height: calc(100dvh - 34px); }
+    .pp-dhead {
+      padding: 16px 20px; border-bottom: 1px solid #f1f5f9;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .pp-dhead h2 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .pp-dbody { padding: 18px 20px; overflow-y: auto; flex: 1; }
+    .pp-dfoot {
+      padding: 14px 20px; border-top: 1px solid #f1f5f9; background: #fafafa;
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+    }
+    .pp-info-hero {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: #f8fafc;
+      margin-bottom: 16px;
+    }
+    .pp-info-avatar {
+      width: 52px; height: 52px; border-radius: 999px; flex-shrink: 0;
+      background: #111827; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-size: 18px; font-weight: 700;
+    }
+    .pp-kv-list { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .pp-kv-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 11px 14px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px;
+    }
+    .pp-kv-row:last-child { border-bottom: 0; }
+    .pp-kv-k { color: var(--muted); font-weight: 500; display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .pp-kv-v { font-weight: 600; color: var(--text); text-align: right; word-break: break-word; }
+    .pp-verified-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+      background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+    }
+    .pp-verified-pill.pending { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .pp-setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 13px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .pp-setting-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+    .pp-setting-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .pp-setting-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .pp-select {
+      border: 1px solid var(--border); border-radius: 10px; background: #fff;
+      padding: 7px 10px; font-size: 12px; font-weight: 500; color: var(--text);
+      min-width: 145px;
+    }
+    .pp-toggle {
+      position: relative; width: 42px; height: 24px; flex-shrink: 0;
+      appearance: none; -webkit-appearance: none;
+      background: #cbd5e1; border-radius: 999px; border: 0; cursor: pointer;
+      transition: background-color 0.18s ease;
+    }
+    .pp-toggle::before {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border-radius: 999px; background: #fff;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.2);
+      transition: transform 0.18s cubic-bezier(0.22,1,0.36,1);
+    }
+    .pp-toggle:checked { background: #111827; }
+    .pp-toggle:checked::before { transform: translateX(18px); }
+    .pp-faq { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+    .pp-faq summary {
+      padding: 11px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      background: #fafafa; list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    .pp-faq summary::-webkit-details-marker { display: none; }
+    .pp-faq p { margin: 0; padding: 10px 14px 12px; font-size: 12px; color: #475569; border-top: 1px solid #f1f5f9; }
+    .pp-btn-ghost {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pp-btn-ghost:hover { background: #f8fafc; }
+    .pp-btn-primary {
+      border: 0; background: #111827; color: #fff;
+      border-radius: 10px; padding: 8px 15px; font-size: 12px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pp-btn-primary:hover { background: #262626; }
+    .pp-stock-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .pp-stat-card {
+      border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; background: #fafafa;
+    }
+    .pp-stat-val { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--text); }
+    .pp-stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .pp-empty-state {
+      text-align: center; padding: 48px 20px; border: 1px dashed #cbd5e1;
+      border-radius: 16px; background: #fafafa;
+    }
+    .pp-reduced-motion *, .pp-reduced-motion *::before, .pp-reduced-motion *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+    .pp-toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 90; background: #111827; color: #fff;
+      padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24);
+    }
+    @media (max-width: 640px) {
+      .pp-kv-row { flex-direction: column; gap: 3px; }
+      .pp-kv-v { text-align: left; }
+      .pp-setting-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
     .hidden { display: none !important; }
 
     /* Dark Squircle Loader */
@@ -476,17 +744,67 @@
 
         <a href="/upload/" class="pill-btn dark"><span class="rb-shiny">+ Upload Stock</span></a>
         <div class="avatar-menu-wrap">
-          <button type="button" id="btn-avatar-menu" class="avatar-btn" title="Account &amp; Profile">
+          <button
+            type="button"
+            id="btn-avatar-menu"
+            class="avatar-btn"
+            title="Account &amp; Profile"
+            aria-label="Open account menu"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="avatar-dropdown"
+            popovertarget="avatar-dropdown"
+          >
             <span id="profile-avatar" class="avatar-inner">P</span>
           </button>
-          <div id="avatar-dropdown" class="avatar-dropdown hidden">
+          <div id="avatar-dropdown" class="avatar-dropdown" popover="auto">
             <div class="ad-head">
-              <div id="profile-label" style="font-weight:700;font-size:12.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Factory Account</div>
-              <div style="font-size:10.5px;color:#64748b;">MIDC Cluster Member</div>
+              <div id="ad-head-avatar" class="ad-head-avatar">P</div>
+              <div class="ad-head-meta">
+                <div id="profile-label" class="ad-name">Factory Account</div>
+                <div id="profile-email" class="ad-email">Loading account...</div>
+                <div id="profile-role-badge" class="ad-role-badge hidden"></div>
+              </div>
             </div>
-            <a href="/profile/" class="ad-item">Edit Profile &amp; GPS</a>
-            <a href="/upload/" class="ad-item">Upload Spare Stock</a>
-            <button type="button" id="btn-top-logout" class="ad-item danger">Sign Out</button>
+            <div id="avatar-menu-list" class="ad-menu-list" focusgroup="menu nomemory" aria-labelledby="btn-avatar-menu">
+              <button type="button" id="menu-item-profile" class="ad-item">
+                <span class="ad-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <span class="ad-item-text">Profile</span>
+              </button>
+              <a href="/profile/" id="menu-item-account" class="ad-item">
+                <span class="ad-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/><path d="M10 15H6a4 4 0 0 0-4 4v2"/><path d="m21.7 16.4-.9-.3"/><path d="m15.2 13.9-.9-.3"/><path d="m16.6 18.7.3-.9"/><path d="m19.1 12.2.3-.9"/><path d="m19.6 18.7-.4-1"/><path d="m16.8 12.3-.4-1"/><path d="m14.3 16.6 1-.4"/><path d="m20.7 13.8 1-.4"/></svg>
+                </span>
+                <span class="ad-item-text">My Account</span>
+              </a>
+              <button type="button" id="menu-item-stock" class="ad-item">
+                <span class="ad-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                </span>
+                <span class="ad-item-text">My Uploaded Stock</span>
+              </button>
+              <button type="button" id="menu-item-settings" class="ad-item">
+                <span class="ad-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+                <span class="ad-item-text">Settings</span>
+              </button>
+              <button type="button" id="menu-item-help" class="ad-item">
+                <span class="ad-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+                </span>
+                <span class="ad-item-text">Help &amp; Support</span>
+              </button>
+              <hr class="ad-sep" aria-hidden="true" />
+              <button type="button" id="btn-top-logout" class="ad-item danger">
+                <span class="ad-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                </span>
+                <span class="ad-item-text">Logout</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -597,12 +915,178 @@
       </div>
     </section>
 
+    <!-- OVERLAY VIEW: MY UPLOADED STOCK (with X close button) -->
+    <section id="overlay-my-stock" class="overlay-panel hidden">
+      <div class="op-head">
+        <div>
+          <strong style="font-size:15px;">My Uploaded Stock</strong>
+          <div id="my-stock-sub" style="font-size:11.5px;color:#64748b;margin-top:2px;">Spare parts uploaded by your factory account</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" id="btn-refresh-my-stock" class="pp-btn-ghost" style="padding:6px 12px;font-size:11.5px;">Refresh</button>
+          <a href="/upload/" class="pp-btn-primary" style="padding:6px 12px;font-size:11.5px;">+ Upload Stock</a>
+          <button type="button" class="close-x" data-close-overlay>✕</button>
+        </div>
+      </div>
+      <div class="op-body">
+        <div class="pp-stock-stats">
+          <div class="pp-stat-card">
+            <div id="my-stock-skus" class="pp-stat-val mono">0</div>
+            <div class="pp-stat-lbl">Listed SKUs</div>
+          </div>
+          <div class="pp-stat-card">
+            <div id="my-stock-units" class="pp-stat-val mono">0</div>
+            <div class="pp-stat-lbl">Total Units</div>
+          </div>
+          <div class="pp-stat-card">
+            <div id="my-stock-cats" class="pp-stat-val mono">0</div>
+            <div class="pp-stat-lbl">Categories</div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px;">
+          <input id="my-stock-filter" type="search" placeholder="Filter your uploaded parts by SKU, brand, or category..." style="width:100%;max-width:420px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:12.5px;background:#fafafa;" />
+        </div>
+        <div id="my-stock-content"></div>
+      </div>
+    </section>
+
     <div class="legend">
       <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#dc2626;display:inline-block;"></span>You</span>
       <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#111827;display:inline-block;"></span>All Factories</span>
       <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:8px;height:8px;border-radius:999px;background:#059669;display:inline-block;"></span>Has Part / Best</span>
     </div>
   </div>
+
+  <!-- Profile View Modal -->
+  <dialog id="modal-profile" class="pp-dialog" aria-labelledby="modal-profile-title">
+    <div class="pp-dialog-inner">
+      <div class="pp-dhead">
+        <h2 id="modal-profile-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile Information
+        </h2>
+        <button type="button" class="close-x" data-close-dialog="modal-profile" title="Close">✕</button>
+      </div>
+      <div class="pp-dbody">
+        <div class="pp-info-hero">
+          <div id="pm-avatar" class="pp-info-avatar">P</div>
+          <div style="min-width:0;flex:1;">
+            <div id="pm-name" style="font-family:var(--font-display);font-size:16px;font-weight:700;color:#0f172a;word-break:break-word;">Factory Account</div>
+            <div id="pm-email" style="font-size:12px;color:#64748b;margin-top:2px;word-break:break-word;">—</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">
+              <span id="pm-role" class="ad-role-badge" style="margin-top:0;">Member</span>
+              <span id="pm-verified" class="pp-verified-pill pending">Pin unverified</span>
+            </div>
+          </div>
+        </div>
+        <div class="pp-kv-list">
+          <div class="pp-kv-row"><span class="pp-kv-k">Contact Phone</span><span id="pm-phone" class="pp-kv-v mono">—</span></div>
+          <div class="pp-kv-row"><span class="pp-kv-k">GSTIN / Plot No</span><span id="pm-gst" class="pp-kv-v mono">—</span></div>
+          <div class="pp-kv-row"><span class="pp-kv-k">Address</span><span id="pm-address" class="pp-kv-v">—</span></div>
+          <div class="pp-kv-row"><span class="pp-kv-k">GPS Coordinates</span><span id="pm-coords" class="pp-kv-v mono">—</span></div>
+          <div class="pp-kv-row"><span class="pp-kv-k">Account ID</span><span id="pm-id" class="pp-kv-v mono" style="font-size:11px;color:#475569;">—</span></div>
+        </div>
+      </div>
+      <div class="pp-dfoot">
+        <button type="button" class="pp-btn-ghost" data-close-dialog="modal-profile">Close</button>
+        <a href="/profile/" class="pp-btn-primary">Edit Profile &amp; GPS</a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Settings Modal -->
+  <dialog id="modal-settings" class="pp-dialog" aria-labelledby="modal-settings-title">
+    <div class="pp-dialog-inner">
+      <div class="pp-dhead">
+        <h2 id="modal-settings-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings &amp; Preferences
+        </h2>
+        <button type="button" class="close-x" data-close-dialog="modal-settings" title="Close">✕</button>
+      </div>
+      <div class="pp-dbody">
+        <div class="pp-setting-row">
+          <div>
+            <div class="pp-setting-title">Default Map Style</div>
+            <div class="pp-setting-desc">Choose which map layer loads when you open PartPulse.</div>
+          </div>
+          <select id="pref-map-style" class="pp-select">
+            <option value="streets">Map (Streets)</option>
+            <option value="sat">Satellite Imagery</option>
+          </select>
+        </div>
+        <div class="pp-setting-row">
+          <div>
+            <div class="pp-setting-title">Auto-open Factories List</div>
+            <div class="pp-setting-desc">Show the nearby factories drawer automatically on load.</div>
+          </div>
+          <input id="pref-auto-results" type="checkbox" class="pp-toggle" aria-label="Auto-open Factories List" />
+        </div>
+        <div class="pp-setting-row">
+          <div>
+            <div class="pp-setting-title">Reduced Motion</div>
+            <div class="pp-setting-desc">Minimize dropdown and panel animations across the dashboard.</div>
+          </div>
+          <input id="pref-reduced-motion" type="checkbox" class="pp-toggle" aria-label="Reduced Motion" />
+        </div>
+        <div class="pp-setting-row">
+          <div>
+            <div class="pp-setting-title">Factory Account &amp; Gate GPS</div>
+            <div class="pp-setting-desc">Update your factory name, phone, GSTIN, or pinned location.</div>
+          </div>
+          <a href="/profile/" class="pp-btn-ghost">Manage →</a>
+        </div>
+      </div>
+      <div class="pp-dfoot">
+        <button type="button" class="pp-btn-ghost" data-close-dialog="modal-settings">Cancel</button>
+        <button type="button" id="btn-save-settings" class="pp-btn-primary">Save Preferences</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Help & Support Modal -->
+  <dialog id="modal-help" class="pp-dialog" aria-labelledby="modal-help-title">
+    <div class="pp-dialog-inner">
+      <div class="pp-dhead">
+        <h2 id="modal-help-title">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          Help &amp; Support
+        </h2>
+        <button type="button" class="close-x" data-close-dialog="modal-help" title="Close">✕</button>
+      </div>
+      <div class="pp-dbody">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:#f8fafc;margin-bottom:14px;font-size:12px;">
+          <span style="font-weight:600;">Network Status</span>
+          <span id="help-health-badge" class="pp-verified-pill pending">Checking...</span>
+        </div>
+
+        <details class="pp-faq" open>
+          <summary>How do I find an urgent spare part?<span>+</span></summary>
+          <p>Use the top search bar (or press <span class="kbd">⌘K</span> / <span class="kbd">Ctrl+K</span>) to search by part code or description such as <em>6205 bearing</em> or <em>32A contactor</em>. PartPulse highlights matching factories and computes the fastest road route.</p>
+        </details>
+        <details class="pp-faq">
+          <summary>How do I upload my factory's spare stock?<span>+</span></summary>
+          <p>Click <strong>+ Upload Stock</strong> in the top bar or visit <strong>My Uploaded Stock</strong> from your profile menu. You can upload register photos, PDFs, CSV/Excel sheets, or paste WhatsApp stock messages.</p>
+        </details>
+        <details class="pp-faq">
+          <summary>How do I update my factory address or GPS pin?<span>+</span></summary>
+          <p>Open the profile menu and click <strong>My Account</strong> to launch the 4-step profile editor where you can adjust contact info, GSTIN, address, and drag your exact gate pin on the map.</p>
+        </details>
+
+        <div class="pp-kv-list" style="margin-top:14px;">
+          <div class="pp-kv-row"><span class="pp-kv-k">Quick Search</span><span class="pp-kv-v mono">⌘K / Ctrl+K</span></div>
+          <div class="pp-kv-row"><span class="pp-kv-k">Navigate Suppliers</span><span class="pp-kv-v mono">↑ / ↓ Arrow Keys</span></div>
+          <div class="pp-kv-row"><span class="pp-kv-k">Close Menus &amp; Modals</span><span class="pp-kv-v mono">Esc</span></div>
+        </div>
+      </div>
+      <div class="pp-dfoot">
+        <button type="button" id="btn-copy-diag" class="pp-btn-ghost">Copy Account ID</button>
+        <button type="button" class="pp-btn-primary" data-close-dialog="modal-help">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="pp-toast" class="pp-toast hidden" role="status" aria-live="polite"></div>
 
   <!-- Dark Squircle Loader -->
   <div id="app-loader" class="loader-backdrop hidden">
@@ -640,6 +1124,558 @@
       return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#0f172a" stroke-width="2.2"><circle cx="32" cy="32" r="18" fill="#e2e8f0"/><circle cx="32" cy="32" r="7" fill="#fff"/></svg>`;
     }
 
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getInitials(name) {
+      const clean = (name || "").trim();
+      if (!clean) return "P";
+      const words = clean.split(/[\s\-_&]+/).filter(w => /[a-zA-Z0-9]/.test(w));
+      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+      return clean.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "P";
+    }
+
+    function formatRole(nodeType) {
+      const roles = {
+        factory: "Factory Store",
+        dealer: "Spare Parts Dealer",
+        repair_shop: "Repair Shop",
+      };
+      return roles[nodeType] || (nodeType ? nodeType.replace(/_/g, " ") : "");
+    }
+
+    let currentUser = null;
+    let myStockItems = [];
+    let ppToastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("pp-toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(ppToastTimer);
+      ppToastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+
+    function updateProfileUI(user) {
+      const name = (user && user.factory_name) || localStorage.getItem("partpulse_user_name") || "Factory Account";
+      const email = (user && user.email) || localStorage.getItem("partpulse_user_email") || "";
+      const roleRaw = (user && user.node_type) || localStorage.getItem("partpulse_user_role") || "";
+      const roleLabel = formatRole(roleRaw);
+      const initials = getInitials(name);
+
+      const avatarEl = document.getElementById("profile-avatar");
+      const headAvatarEl = document.getElementById("ad-head-avatar");
+      const labelEl = document.getElementById("profile-label");
+      const emailEl = document.getElementById("profile-email");
+      const roleBadgeEl = document.getElementById("profile-role-badge");
+
+      if (avatarEl) avatarEl.textContent = initials;
+      if (headAvatarEl) headAvatarEl.textContent = initials;
+      if (labelEl) labelEl.textContent = name;
+      if (emailEl) emailEl.textContent = email || "No email registered";
+      if (roleBadgeEl) {
+        if (roleLabel) {
+          roleBadgeEl.textContent = roleLabel;
+          roleBadgeEl.classList.remove("hidden");
+        } else {
+          roleBadgeEl.classList.add("hidden");
+        }
+      }
+
+      // Sync Profile modal fields
+      document.getElementById("pm-avatar").textContent = initials;
+      document.getElementById("pm-name").textContent = name;
+      document.getElementById("pm-email").textContent = email || "No email registered";
+      document.getElementById("pm-role").textContent = roleLabel || "Member";
+      document.getElementById("pm-phone").textContent = (user && user.contact_number) || "—";
+      document.getElementById("pm-gst").textContent = (user && user.gst_number) || "Not provided";
+      document.getElementById("pm-address").textContent = (user && user.address) || "—";
+      document.getElementById("pm-coords").textContent =
+        user && typeof user.lat === "number" && typeof user.lng === "number"
+          ? `${user.lat.toFixed(5)}, ${user.lng.toFixed(5)}`
+          : "—";
+      document.getElementById("pm-id").textContent = (user && user.id) || localStorage.getItem("partpulse_user_id") || "—";
+
+      const verEl = document.getElementById("pm-verified");
+      if (user && user.location_verified) {
+        verEl.textContent = "GPS Verified";
+        verEl.classList.remove("pending");
+      } else {
+        verEl.textContent = "Pin Unverified";
+        verEl.classList.add("pending");
+      }
+    }
+
+    const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
+    const supportsAnchorPos = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("position-area: block-end");
+    let avatarBtn = null;
+    let avatarDrop = null;
+    let avatarMenuList = null;
+    let menuEnterOnOpen = false;
+    let menuPointerDown = false;
+    let fallbackCloseTimer = null;
+
+    function isAvatarMenuOpen() {
+      if (!avatarDrop) return false;
+      if (supportsPopover) {
+        try { return avatarDrop.matches(":popover-open"); } catch { return false; }
+      }
+      return avatarDrop.getAttribute("data-open") === "true";
+    }
+
+    function positionAvatarDropdown() {
+      if (!avatarBtn || !avatarDrop) return;
+      if (supportsPopover && supportsAnchorPos) return;
+      const btnRect = avatarBtn.getBoundingClientRect();
+      const pad = 12;
+      const gap = 8;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      const dropWidth = Math.min(288, Math.max(200, vw - pad * 2));
+      avatarDrop.style.width = `${dropWidth}px`;
+      avatarDrop.style.maxHeight = `${Math.max(180, vh - pad * 2)}px`;
+
+      const rect = avatarDrop.getBoundingClientRect();
+      const dropHeight = rect.height || Math.min(360, vh - pad * 2);
+
+      // Default: right-aligned below trigger, flip above if bottom overflows
+      let left = btnRect.right - dropWidth;
+      let top = btnRect.bottom + gap;
+      if (top + dropHeight > vh - pad && btnRect.top - gap - dropHeight >= pad) {
+        top = btnRect.top - gap - dropHeight;
+      }
+      left = Math.max(pad, Math.min(vw - dropWidth - pad, left));
+      top = Math.max(pad, Math.min(vh - Math.min(dropHeight, vh - pad * 2) - pad, top));
+
+      avatarDrop.style.left = `${Math.round(left)}px`;
+      avatarDrop.style.top = `${Math.round(top)}px`;
+      avatarDrop.style.right = "auto";
+    }
+
+    function getMenuItems() {
+      if (!avatarMenuList) return [];
+      return [...avatarMenuList.querySelectorAll("button.ad-item, a.ad-item")]
+        .filter(el => !el.disabled && el.offsetParent !== null);
+    }
+
+    function closeAvatarMenu({ restoreFocus = false } = {}) {
+      if (!avatarDrop || !avatarBtn) return;
+      if (!isAvatarMenuOpen()) return;
+      if (supportsPopover) {
+        try { avatarDrop.hidePopover(); } catch {}
+      } else {
+        avatarBtn.setAttribute("aria-expanded", "false");
+        clearTimeout(fallbackCloseTimer);
+        const reduce = document.body.classList.contains("pp-reduced-motion") ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) {
+          avatarDrop.removeAttribute("data-open");
+          avatarDrop.removeAttribute("data-closing");
+        } else {
+          avatarDrop.setAttribute("data-closing", "true");
+          fallbackCloseTimer = setTimeout(() => {
+            avatarDrop.removeAttribute("data-open");
+            avatarDrop.removeAttribute("data-closing");
+          }, 130);
+        }
+      }
+      if (restoreFocus) avatarBtn.focus({ preventScroll: true });
+    }
+
+    function openAvatarMenuFallback({ enterFocus = false } = {}) {
+      if (!avatarDrop || !avatarBtn) return;
+      clearTimeout(fallbackCloseTimer);
+      avatarDrop.removeAttribute("data-closing");
+      avatarDrop.setAttribute("data-open", "true");
+      avatarBtn.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(() => {
+        positionAvatarDropdown();
+        if (enterFocus) {
+          const items = getMenuItems();
+          if (items.length) items[0].focus({ preventScroll: true });
+        }
+      });
+    }
+
+    function openDialog(id) {
+      const dlg = document.getElementById(id);
+      if (!dlg) return;
+      if (typeof dlg.showModal === "function") {
+        if (!dlg.open) dlg.showModal();
+      } else {
+        dlg.setAttribute("open", "");
+      }
+    }
+
+    function closeDialog(id) {
+      const dlg = document.getElementById(id);
+      if (!dlg) return;
+      if (typeof dlg.close === "function" && dlg.open) {
+        dlg.close();
+      } else {
+        dlg.removeAttribute("open");
+      }
+    }
+
+    function isProfileUiActive() {
+      if (isAvatarMenuOpen()) return true;
+      if (document.querySelector("dialog.pp-dialog[open]")) return true;
+      const myStock = document.getElementById("overlay-my-stock");
+      if (myStock && !myStock.classList.contains("hidden")) return true;
+      return false;
+    }
+
+    function renderMyStock(filterText = "") {
+      const q = filterText.trim().toLowerCase();
+      const filtered = q
+        ? myStockItems.filter(it =>
+            `${it.canonical_sku} ${it.brand} ${it.category} ${it.specs}`.toLowerCase().includes(q)
+          )
+        : myStockItems;
+
+      const totalUnits = myStockItems.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+      const cats = new Set(myStockItems.map(it => it.category).filter(Boolean));
+      document.getElementById("my-stock-skus").textContent = myStockItems.length;
+      document.getElementById("my-stock-units").textContent = totalUnits;
+      document.getElementById("my-stock-cats").textContent = cats.size;
+
+      const container = document.getElementById("my-stock-content");
+      if (!myStockItems.length) {
+        container.innerHTML = `
+          <div class="pp-empty-state">
+            <div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:#0f172a;margin-bottom:6px;">No uploaded stock yet</div>
+            <div style="font-size:12.5px;color:#64748b;margin-bottom:16px;">Upload register photos, Excel/CSV sheets, PDFs, or WhatsApp stock text so nearby factories can find your spares.</div>
+            <a href="/upload/" class="pp-btn-primary">+ Upload Spare Stock</a>
+          </div>
+        `;
+        return;
+      }
+      if (!filtered.length) {
+        container.innerHTML = `<div class="pp-empty-state"><div style="font-weight:600;color:#334155;">No parts match "${escapeHtml(filterText)}"</div></div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:14px;">
+          <table class="schedule">
+            <thead>
+              <tr>
+                <th>Part</th>
+                <th>Category</th>
+                <th>Canonical SKU</th>
+                <th>Brand</th>
+                <th>Qty</th>
+                <th>Specifications</th>
+                <th>Listed</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(it => `
+                <tr>
+                  <td>${partSvg(it.category, 28)}</td>
+                  <td><strong>${escapeHtml(it.category)}</strong></td>
+                  <td class="mono">${escapeHtml(it.canonical_sku)}</td>
+                  <td>${escapeHtml(it.brand || "—")}</td>
+                  <td class="mono"><strong>${Number(it.quantity) || 0}</strong></td>
+                  <td style="font-size:11.5px;color:#475569;max-width:260px;">${escapeHtml(it.specs || "—")}</td>
+                  <td class="mono" style="font-size:11px;color:#64748b;white-space:nowrap;">${escapeHtml(formatAgo(it.created_at))}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function loadMyUploadedStock() {
+      const uid = localStorage.getItem("partpulse_user_id");
+      const sub = document.getElementById("my-stock-sub");
+      const container = document.getElementById("my-stock-content");
+      if (!uid) return;
+      sub.textContent = "Loading your uploaded spare parts...";
+      container.innerHTML = `<div style="padding:28px;text-align:center;color:#64748b;font-size:12.5px;">Fetching your stock...</div>`;
+      try {
+        const res = await fetch("/api/catalog");
+        if (res.status === 401) { window.location.replace("/login"); return; }
+        if (!res.ok) throw new Error("Failed to load stock");
+        const all = await res.json();
+        myStockItems = all.filter(it => it.user_id === uid);
+        const ownerName = (currentUser && currentUser.factory_name) || localStorage.getItem("partpulse_user_name") || "your account";
+        sub.textContent = `Showing spare parts uploaded under ${ownerName}`;
+        renderMyStock(document.getElementById("my-stock-filter").value || "");
+      } catch {
+        sub.textContent = "Could not load stock right now";
+        container.innerHTML = `<div class="pp-empty-state"><div style="color:#dc2626;font-weight:600;margin-bottom:8px;">Unable to load your uploaded stock.</div><button type="button" class="pp-btn-ghost" id="btn-retry-my-stock">Try Again</button></div>`;
+        const retry = document.getElementById("btn-retry-my-stock");
+        if (retry) retry.onclick = loadMyUploadedStock;
+      }
+    }
+
+    function applySavedPreferences() {
+      const reduced = localStorage.getItem("partpulse_pref_reduced_motion") === "1";
+      document.body.classList.toggle("pp-reduced-motion", reduced);
+      const rmInput = document.getElementById("pref-reduced-motion");
+      if (rmInput) rmInput.checked = reduced;
+
+      const autoRes = localStorage.getItem("partpulse_pref_auto_results") === "1";
+      const arInput = document.getElementById("pref-auto-results");
+      if (arInput) arInput.checked = autoRes;
+      if (autoRes) {
+        const rf = document.getElementById("results-float");
+        if (rf) rf.classList.remove("closed");
+      }
+
+      const mapStyle = localStorage.getItem("partpulse_pref_map_style") || "streets";
+      const msSelect = document.getElementById("pref-map-style");
+      if (msSelect) msSelect.value = mapStyle;
+    }
+
+    async function performLogout() {
+      closeAvatarMenu();
+      const logoutBtn = document.getElementById("btn-top-logout");
+      if (logoutBtn) logoutBtn.disabled = true;
+      try {
+        await fetch("/api/auth/logout", { method: "POST" });
+      } catch {}
+      try {
+        if (window.Clerk && window.Clerk.user && typeof window.Clerk.signOut === "function") {
+          await window.Clerk.signOut();
+        }
+      } catch {}
+      localStorage.removeItem("partpulse_user_id");
+      localStorage.removeItem("partpulse_user_name");
+      localStorage.removeItem("partpulse_user_email");
+      localStorage.removeItem("partpulse_user_role");
+      sessionStorage.removeItem("partpulse_pending_auth");
+      window.location.href = "/login";
+    }
+
+    async function checkApiHealthForHelp() {
+      const badge = document.getElementById("help-health-badge");
+      if (!badge) return;
+      try {
+        const r = await fetch("/api/health");
+        if (!r.ok) throw new Error("bad status");
+        const d = await r.json();
+        badge.textContent = d.status === "ok" ? `Online (${d.engine || "ready"})` : "Degraded";
+        badge.classList.toggle("pending", d.status !== "ok");
+      } catch {
+        badge.textContent = "Offline / Unreachable";
+        badge.classList.add("pending");
+      }
+    }
+
+    function initProfileMenu() {
+      avatarBtn = document.getElementById("btn-avatar-menu");
+      avatarDrop = document.getElementById("avatar-dropdown");
+      avatarMenuList = document.getElementById("avatar-menu-list");
+      if (!avatarBtn || !avatarDrop || !avatarMenuList) return;
+
+      // Render immediately from cached metadata while /api/users/{id} refreshes
+      updateProfileUI(null);
+      applySavedPreferences();
+
+      if (!supportsPopover) {
+        avatarDrop.removeAttribute("popover");
+        avatarBtn.removeAttribute("popovertarget");
+        avatarBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (isAvatarMenuOpen()) {
+            closeAvatarMenu();
+          } else {
+            openAvatarMenuFallback({ enterFocus: e.detail === 0 });
+          }
+        });
+        document.addEventListener("click", (e) => {
+          if (!isAvatarMenuOpen()) return;
+          if (!avatarDrop.contains(e.target) && !avatarBtn.contains(e.target)) {
+            closeAvatarMenu();
+          }
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && isAvatarMenuOpen()) {
+            e.preventDefault();
+            closeAvatarMenu({ restoreFocus: true });
+          }
+        });
+      } else {
+        avatarBtn.addEventListener("pointerdown", () => { menuPointerDown = true; });
+        avatarDrop.addEventListener("toggle", (e) => {
+          const opening = e.newState === "open";
+          avatarBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+          if (opening) {
+            positionAvatarDropdown();
+            const shouldEnter = menuEnterOnOpen || !menuPointerDown;
+            menuEnterOnOpen = false;
+            menuPointerDown = false;
+            if (shouldEnter) {
+              requestAnimationFrame(() => {
+                const items = getMenuItems();
+                if (items.length) items[0].focus({ preventScroll: true });
+              });
+            } else {
+              avatarBtn.focus({ preventScroll: true });
+            }
+          } else {
+            menuPointerDown = false;
+            menuEnterOnOpen = false;
+          }
+        });
+        document.addEventListener("focusin", (e) => {
+          if (isAvatarMenuOpen() && !avatarDrop.contains(e.target) && !avatarBtn.contains(e.target)) {
+            closeAvatarMenu();
+          }
+        });
+      }
+
+      // Keyboard open via ArrowDown on trigger button
+      avatarBtn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (isAvatarMenuOpen()) {
+            const items = getMenuItems();
+            if (items.length) items[0].focus({ preventScroll: true });
+          } else if (supportsPopover) {
+            menuEnterOnOpen = true;
+            avatarBtn.click();
+          } else {
+            openAvatarMenuFallback({ enterFocus: true });
+          }
+        }
+      });
+
+      // Accessible focusgroup fallback for browsers without native focusgroup
+      if (!("focusGroup" in HTMLElement.prototype)) {
+        avatarMenuList.setAttribute("role", "menu");
+        avatarMenuList.querySelectorAll("button.ad-item, a.ad-item").forEach(el => {
+          el.setAttribute("role", "menuitem");
+        });
+        avatarMenuList.addEventListener("keydown", (e) => {
+          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+          const items = getMenuItems();
+          if (!items.length) return;
+          const idx = items.indexOf(document.activeElement);
+          let next = 0;
+          if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = items.length - 1;
+          else if (e.key === "ArrowDown") next = (idx + 1 + items.length) % items.length;
+          else if (e.key === "ArrowUp") next = (idx - 1 + items.length) % items.length;
+          e.preventDefault();
+          e.stopPropagation();
+          items[next].focus({ preventScroll: true });
+        });
+      }
+
+      // Keep dropdown within viewport on resize/orientation change
+      window.addEventListener("resize", () => {
+        if (isAvatarMenuOpen()) positionAvatarDropdown();
+      });
+
+      // Keep Tab leaving the menu cleanly closing it
+      avatarDrop.addEventListener("keydown", (e) => {
+        if (e.key === "Tab") closeAvatarMenu();
+      });
+
+      // Menu item actions
+      document.getElementById("menu-item-profile").addEventListener("click", () => {
+        closeAvatarMenu();
+        updateProfileUI(currentUser);
+        openDialog("modal-profile");
+      });
+
+      document.getElementById("menu-item-account").addEventListener("click", () => {
+        closeAvatarMenu();
+      });
+
+      document.getElementById("menu-item-stock").addEventListener("click", () => {
+        closeAvatarMenu();
+        const drawer = document.getElementById("menu-drawer");
+        if (drawer) drawer.classList.remove("open");
+        document.getElementById("overlay-catalog").classList.add("hidden");
+        document.getElementById("overlay-schedule").classList.add("hidden");
+        document.getElementById("overlay-my-stock").classList.remove("hidden");
+        loadMyUploadedStock();
+      });
+
+      document.getElementById("menu-item-settings").addEventListener("click", () => {
+        closeAvatarMenu();
+        applySavedPreferences();
+        openDialog("modal-settings");
+      });
+
+      document.getElementById("menu-item-help").addEventListener("click", () => {
+        closeAvatarMenu();
+        openDialog("modal-help");
+        checkApiHealthForHelp();
+      });
+
+      document.getElementById("btn-top-logout").addEventListener("click", performLogout);
+
+      // Modal close buttons & backdrop click
+      document.querySelectorAll("[data-close-dialog]").forEach(btn => {
+        btn.addEventListener("click", () => closeDialog(btn.dataset.closeDialog));
+      });
+      document.querySelectorAll("dialog.pp-dialog").forEach(dlg => {
+        dlg.addEventListener("click", (e) => {
+          if (e.target === dlg) closeDialog(dlg.id);
+        });
+      });
+
+      // My Uploaded Stock controls
+      document.getElementById("btn-refresh-my-stock").addEventListener("click", loadMyUploadedStock);
+      document.getElementById("my-stock-filter").addEventListener("input", (e) => renderMyStock(e.target.value));
+
+      // Settings Save
+      document.getElementById("btn-save-settings").addEventListener("click", () => {
+        const styleVal = document.getElementById("pref-map-style").value;
+        const autoRes = document.getElementById("pref-auto-results").checked;
+        const reduced = document.getElementById("pref-reduced-motion").checked;
+
+        localStorage.setItem("partpulse_pref_map_style", styleVal);
+        localStorage.setItem("partpulse_pref_auto_results", autoRes ? "1" : "0");
+        localStorage.setItem("partpulse_pref_reduced_motion", reduced ? "1" : "0");
+
+        document.body.classList.toggle("pp-reduced-motion", reduced);
+        const rf = document.getElementById("results-float");
+        if (rf && autoRes) rf.classList.remove("closed");
+
+        const targetBtn = document.getElementById(styleVal === "sat" ? "btn-map-sat" : "btn-map-streets");
+        if (targetBtn && !targetBtn.classList.contains("active")) targetBtn.click();
+
+        closeDialog("modal-settings");
+        showToast("Preferences saved");
+      });
+
+      // Help Copy Account ID
+      document.getElementById("btn-copy-diag").addEventListener("click", async () => {
+        const uid = (currentUser && currentUser.id) || localStorage.getItem("partpulse_user_id") || "";
+        if (!uid) return showToast("No account ID available");
+        try {
+          await navigator.clipboard.writeText(uid);
+          showToast("Account ID copied");
+        } catch {
+          showToast(uid);
+        }
+      });
+
+      // Close overlays on Escape
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const myStock = document.getElementById("overlay-my-stock");
+        if (myStock && !myStock.classList.contains("hidden")) {
+          myStock.classList.add("hidden");
+        }
+      });
+    }
+
+    initProfileMenu();
+
     // Aesthetic minimal light vector map (OpenFreeMap Positron - zero API key) + Satellite option
     const STYLES = {
       streets: "https://tiles.openfreemap.org/styles/positron",
@@ -667,6 +1703,7 @@
     document.querySelectorAll("[data-close-overlay]").forEach(b => b.onclick = () => {
       document.getElementById("overlay-catalog").classList.add("hidden");
       document.getElementById("overlay-schedule").classList.add("hidden");
+      document.getElementById("overlay-my-stock").classList.add("hidden");
     });
 
     function countUp(el, target, decimals = 0, suffix = "") {
@@ -696,6 +1733,7 @@
     // Arrow-key AnimatedList navigation
     window.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchInput.focus(); }
+      if (isProfileUiActive()) return;
       if (!currentItems.length || document.activeElement === searchInput) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -711,6 +1749,7 @@
       document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
       document.getElementById("overlay-catalog").classList.toggle("hidden", view !== "catalog");
       document.getElementById("overlay-schedule").classList.toggle("hidden", view !== "schedule");
+      document.getElementById("overlay-my-stock").classList.add("hidden");
       menuDrawer.classList.remove("open");
     }
     document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => switchView(b.dataset.view));
@@ -719,49 +1758,13 @@
       document.querySelectorAll("[data-cat]").forEach(x => x.classList.toggle("active", x.dataset.cat === activeCategory));
       searchInput.value = "";
       menuDrawer.classList.remove("open");
-      const savedName = localStorage.getItem("partpulse_user_name");
-    if (savedName) {
-      document.getElementById("profile-label").textContent = savedName;
-      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
-    }
-    const avatarBtn = document.getElementById("btn-avatar-menu");
-    const avatarDrop = document.getElementById("avatar-dropdown");
-    avatarBtn.onclick = (e) => {
-      e.stopPropagation();
-      avatarDrop.classList.toggle("hidden");
-    };
-    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = async () => {
-      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
-      localStorage.removeItem("partpulse_user_id");
-      localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login";
-    };
-    loadParts();
+      loadParts();
     });
     document.querySelectorAll("[data-node]").forEach(b => b.onclick = () => {
       activeNodeType = b.dataset.node;
       document.querySelectorAll("[data-node]").forEach(x => x.classList.toggle("active", x.dataset.node === activeNodeType));
       menuDrawer.classList.remove("open");
-      const savedName = localStorage.getItem("partpulse_user_name");
-    if (savedName) {
-      document.getElementById("profile-label").textContent = savedName;
-      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
-    }
-    const avatarBtn = document.getElementById("btn-avatar-menu");
-    const avatarDrop = document.getElementById("avatar-dropdown");
-    avatarBtn.onclick = (e) => {
-      e.stopPropagation();
-      avatarDrop.classList.toggle("hidden");
-    };
-    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = async () => {
-      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
-      localStorage.removeItem("partpulse_user_id");
-      localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login";
-    };
-    loadParts();
+      loadParts();
     });
 
     document.querySelectorAll(".chip[data-q]").forEach(c => c.onclick = () => { searchInput.value = c.dataset.q; searchInput.blur(); loadParts(); });
@@ -770,25 +1773,7 @@
     document.getElementById("preset-loc").onchange = (e) => {
       const [la, ln] = e.target.value.split(",").map(Number);
       originLatEl.value = la; originLngEl.value = ln;
-      const savedName = localStorage.getItem("partpulse_user_name");
-    if (savedName) {
-      document.getElementById("profile-label").textContent = savedName;
-      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
-    }
-    const avatarBtn = document.getElementById("btn-avatar-menu");
-    const avatarDrop = document.getElementById("avatar-dropdown");
-    avatarBtn.onclick = (e) => {
-      e.stopPropagation();
-      avatarDrop.classList.toggle("hidden");
-    };
-    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = async () => {
-      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
-      localStorage.removeItem("partpulse_user_id");
-      localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login";
-    };
-    loadParts();
+      loadParts();
     };
 
     document.getElementById("btn-map-streets").onclick = () => {
@@ -1166,36 +2151,33 @@
         `).addTo(map);
     }
 
-    const savedName = localStorage.getItem("partpulse_user_name");
-    if (savedName) {
-      document.getElementById("profile-label").textContent = savedName;
-      document.getElementById("profile-avatar").textContent = savedName.slice(0, 2).toUpperCase();
-    }
-    const avatarBtn = document.getElementById("btn-avatar-menu");
-    const avatarDrop = document.getElementById("avatar-dropdown");
-    avatarBtn.onclick = (e) => {
-      e.stopPropagation();
-      avatarDrop.classList.toggle("hidden");
-    };
-    document.addEventListener("click", () => avatarDrop.classList.add("hidden"));
-    document.getElementById("btn-top-logout").onclick = async () => {
-      try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
-      localStorage.removeItem("partpulse_user_id");
-      localStorage.removeItem("partpulse_user_name");
-      window.location.href = "/login";
-    };
     async function initUserAndMap() {
+      const savedStyle = localStorage.getItem("partpulse_pref_map_style");
+      if (savedStyle === "sat") {
+        document.getElementById("btn-map-sat").classList.add("active");
+        document.getElementById("btn-map-streets").classList.remove("active");
+        map.setStyle(STYLES.sat);
+      }
       const uid = localStorage.getItem("partpulse_user_id");
       if (uid) {
         try {
           const r = await fetch(`/api/users/${encodeURIComponent(uid)}`);
+          if (r.status === 401) {
+            localStorage.removeItem("partpulse_user_id");
+            localStorage.removeItem("partpulse_user_name");
+            localStorage.removeItem("partpulse_user_email");
+            localStorage.removeItem("partpulse_user_role");
+            window.location.replace("/login");
+            return;
+          }
           if (r.ok) {
             const u = await r.json();
-            if (u.factory_name) {
-              localStorage.setItem("partpulse_user_name", u.factory_name);
-              document.getElementById("profile-label").textContent = u.factory_name;
-              document.getElementById("profile-avatar").textContent = u.factory_name.slice(0, 2).toUpperCase();
-            }
+            currentUser = u;
+            if (u.factory_name) localStorage.setItem("partpulse_user_name", u.factory_name);
+            if (u.email) localStorage.setItem("partpulse_user_email", u.email);
+            else localStorage.removeItem("partpulse_user_email");
+            if (u.node_type) localStorage.setItem("partpulse_user_role", u.node_type);
+            updateProfileUI(u);
             if (typeof u.lat === "number" && typeof u.lng === "number" && (u.lat !== 0 || u.lng !== 0)) {
               originLatEl.value = u.lat;
               originLngEl.value = u.lng;

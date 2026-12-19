@@ -52,7 +52,6 @@ p, .prose p {
 .route-float,
 .legend,
 .avatar-btn,
-.avatar-dropdown,
 .search-dropdown,
 .solo-card,
 .profile-card,
@@ -108,7 +107,6 @@ button:active:not(:disabled),
 }
 
 /* Smooth Dropdown Pop-In Animation */
-.avatar-dropdown:not(.hidden),
 .overlay-panel:not(.hidden),
 .route-float:not(.hidden) {
   animation: yt-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;

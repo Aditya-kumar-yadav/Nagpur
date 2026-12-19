@@ -437,6 +437,8 @@
     document.getElementById("btn-signout").onclick = async () => {
       localStorage.removeItem("partpulse_user_id");
       localStorage.removeItem("partpulse_user_name");
+      localStorage.removeItem("partpulse_user_email");
+      localStorage.removeItem("partpulse_user_role");
       try { await fetch("/api/auth/logout", { method: "POST" }); } catch {}
       sessionStorage.removeItem("partpulse_pending_auth");
       window.location.href = "/login";
