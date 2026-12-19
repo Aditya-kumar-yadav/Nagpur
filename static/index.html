@@ -110,6 +110,223 @@
     }
     .style-tab.active { background: var(--black); color: #fff; }
 
+    /* Scoped Enterprise SaaS Redesign for Top-Right Controls */
+    .top-right {
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .top-right #btn-toggle-results {
+      height: 38px;
+      padding: 0 7px 0 12px;
+      border-radius: 10px;
+      background: #ffffff !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid #e4e4e7;
+      color: #18181b;
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      gap: 8px;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.05), 0 4px 12px -4px rgba(9, 9, 11, 0.08);
+      transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 100ms ease;
+    }
+    .top-right #btn-toggle-results:hover:not(:disabled) {
+      background: #fafafa !important;
+      border-color: #d4d4d8;
+      transform: none !important;
+      box-shadow: 0 2px 4px rgba(9, 9, 11, 0.06), 0 6px 14px -6px rgba(9, 9, 11, 0.12) !important;
+    }
+    .top-right #btn-toggle-results:active:not(:disabled) {
+      background: #f4f4f5 !important;
+      transform: scale(0.985) !important;
+    }
+    .top-right #btn-toggle-results:focus-visible {
+      outline: 2px solid #18181b;
+      outline-offset: 2px;
+    }
+    .top-right #btn-toggle-results .tr-icon {
+      color: #71717a;
+      flex-shrink: 0;
+    }
+    .top-right #count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 7px;
+      background: #f4f4f5 !important;
+      color: #18181b !important;
+      border: 1px solid #e4e4e7;
+      font-size: 11px !important;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .top-right .style-switch {
+      position: relative;
+      height: 38px;
+      padding: 3px;
+      gap: 2px;
+      border-radius: 10px;
+      background: #ffffff !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid #e4e4e7;
+      align-items: center;
+      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.05), 0 4px 12px -4px rgba(9, 9, 11, 0.08);
+    }
+    .top-right .style-thumb {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      height: 30px;
+      border-radius: 7px;
+      background: #18181b;
+      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.16), 0 2px 6px -2px rgba(9, 9, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      pointer-events: none;
+      z-index: 0;
+      transform: translate3d(3px, 0, 0);
+      will-change: transform, width;
+    }
+    .top-right .style-switch.thumb-ready .style-thumb {
+      transition: transform 390ms cubic-bezier(0.22, 1, 0.36, 1), width 390ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .top-right .style-tab {
+      position: relative;
+      z-index: 1;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 0;
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #52525b;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .top-right .style-tab:hover:not(.active):not(:disabled) {
+      color: #09090b;
+      background: transparent !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    .top-right .style-tab.active {
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #ffffff;
+      font-weight: 500;
+    }
+    .top-right .style-tab.active:hover:not(:disabled) {
+      transform: none !important;
+    }
+    .top-right .style-tab:focus-visible {
+      outline: 2px solid #18181b;
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .top-right .style-switch.thumb-ready .style-thumb,
+      .top-right .style-tab {
+        transition: none !important;
+      }
+    }
+
+    .top-right .pill-btn.dark {
+      height: 38px;
+      padding: 0 14px 0 12px;
+      border-radius: 10px;
+      background: #18181b !important;
+      color: #ffffff !important;
+      border: 1px solid #09090b;
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.14), 0 4px 12px -4px rgba(9, 9, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 100ms ease;
+    }
+    .top-right .pill-btn.dark:hover {
+      background: #27272a !important;
+      border-color: #18181b;
+      transform: none !important;
+      box-shadow: 0 2px 4px rgba(9, 9, 11, 0.16), 0 8px 18px -6px rgba(9, 9, 11, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    }
+    .top-right .pill-btn.dark:active {
+      background: #09090b !important;
+      transform: scale(0.985) !important;
+    }
+    .top-right .pill-btn.dark:focus-visible {
+      outline: 2px solid #18181b;
+      outline-offset: 2px;
+    }
+    .top-right .pill-btn.dark .rb-shiny {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      background-clip: initial !important;
+      color: #ffffff !important;
+      animation: none !important;
+    }
+
+    .top-right .avatar-btn {
+      width: 38px;
+      height: 38px;
+      padding: 2px;
+      border-radius: 999px;
+      background: #ffffff !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid #d4d4d8;
+      box-shadow: 0 1px 2px rgba(9, 9, 11, 0.06), 0 4px 12px -4px rgba(9, 9, 11, 0.10);
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+    }
+    .top-right .avatar-btn:hover:not(:disabled) {
+      transform: none !important;
+      border-color: #a1a1aa;
+      box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06), 0 2px 6px rgba(9, 9, 11, 0.10) !important;
+    }
+    .top-right .avatar-btn:active:not(:disabled) {
+      transform: scale(0.97) !important;
+    }
+    .top-right .avatar-btn[aria-expanded="true"] {
+      border-color: #18181b;
+      box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12), 0 2px 6px rgba(9, 9, 11, 0.10) !important;
+    }
+    .top-right .avatar-btn:focus-visible {
+      outline: 2px solid #18181b;
+      outline-offset: 2px;
+    }
+    .top-right .avatar-inner {
+      background: #18181b;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    @media (max-width: 768px) {
+      .top-right { gap: 6px; }
+      .top-right #btn-toggle-results,
+      .top-right .style-switch,
+      .top-right .pill-btn.dark { height: 36px; }
+      .top-right #btn-toggle-results { padding: 0 6px 0 10px; font-size: 12px; }
+      .top-right .style-tab { height: 28px; padding: 0 9px; font-size: 11.5px; }
+      .top-right .style-thumb { height: 28px; }
+      .top-right .pill-btn.dark { padding: 0 11px 0 10px; font-size: 12px; }
+      .top-right .avatar-btn { width: 36px; height: 36px; }
+    }
+
     /* Slide-out 3-Line Menu Drawer (Hidden by default!) */
     .menu-drawer {
       position: fixed; top: 16px; left: 16px; bottom: 16px; width: 280px; z-index: 50;
@@ -712,7 +929,6 @@
           <form id="search-form" class="search-bar">
             <svg width="15" height="15" fill="none" stroke="#94a3b8" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input id="search-input" placeholder="Search spare part (e.g. 6205 bearing, 32A contactor)..." />
-            <span class="kbd">⌘K</span>
             <button type="submit" class="btn-black">Find</button>
           </form>
 
@@ -733,16 +949,21 @@
 
       <div class="top-right">
         <button type="button" id="btn-toggle-results" class="pill-btn">
+          <svg class="tr-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg>
           <span>Factories</span>
-          <span id="count-pill" class="mono" style="background:#111827;color:#fff;padding:1px 7px;border-radius:999px;font-size:10px;">0</span>
+          <span id="count-pill" class="mono">0</span>
         </button>
 
-        <div class="style-switch">
+        <div class="style-switch" id="map-style-switch">
+          <span class="style-thumb" id="map-style-thumb" aria-hidden="true"></span>
           <button type="button" id="btn-map-streets" class="style-tab active">Map</button>
           <button type="button" id="btn-map-sat" class="style-tab">Satellite</button>
         </div>
 
-        <a href="/upload/" class="pill-btn dark"><span class="rb-shiny">+ Upload Stock</span></a>
+        <a href="/upload/" class="pill-btn dark">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span class="rb-shiny">Upload Stock</span>
+        </a>
         <div class="avatar-menu-wrap">
           <button
             type="button"
@@ -1776,17 +1997,151 @@
       loadParts();
     };
 
-    document.getElementById("btn-map-streets").onclick = () => {
-      document.getElementById("btn-map-streets").classList.add("active");
-      document.getElementById("btn-map-sat").classList.remove("active");
-      map.setStyle(STYLES.streets);
-    };
-    document.getElementById("btn-map-sat").onclick = () => {
-      document.getElementById("btn-map-sat").classList.add("active");
-      document.getElementById("btn-map-streets").classList.remove("active");
-      map.setStyle(STYLES.sat);
-    };
-    map.on("style.load", () => { if (currentRouteGeo) drawRouteLayer(currentRouteGeo); });
+    let currentMapMode = "streets";
+    let satHideTimer = null;
+    let satReadyTimer = null;
+    let satWaitHandler = null;
+    let mapModeSeq = 0;
+
+    function getMapTransitionMs() {
+      const reduced = document.body.classList.contains("pp-reduced-motion") ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      return reduced ? 0 : 550;
+    }
+
+    function clearPendingSatTimers() {
+      if (satHideTimer) { clearTimeout(satHideTimer); satHideTimer = null; }
+      if (satReadyTimer) { clearTimeout(satReadyTimer); satReadyTimer = null; }
+      if (satWaitHandler) {
+        try { map.off("sourcedata", satWaitHandler); } catch {}
+        satWaitHandler = null;
+      }
+    }
+
+    function ensureSatLayer(durationMs, startOpacity) {
+      if (!map.isStyleLoaded()) return false;
+      if (!map.getSource("pp-sat-src")) {
+        map.addSource("pp-sat-src", {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256
+        });
+      }
+      if (!map.getLayer("pp-sat-layer")) {
+        const beforeId = map.getLayer("route-outline") ? "route-outline" : undefined;
+        map.addLayer(
+          {
+            id: "pp-sat-layer",
+            type: "raster",
+            source: "pp-sat-src",
+            layout: { visibility: "visible" },
+            paint: {
+              "raster-opacity": startOpacity,
+              "raster-opacity-transition": { duration: durationMs, delay: 0 },
+              "raster-fade-duration": 250
+            }
+          },
+          beforeId
+        );
+      } else {
+        map.setPaintProperty("pp-sat-layer", "raster-opacity-transition", { duration: durationMs, delay: 0 });
+      }
+      return true;
+    }
+
+    function setMapMode(mode, opts = {}) {
+      const target = mode === "sat" ? "sat" : "streets";
+      const streetsBtn = document.getElementById("btn-map-streets");
+      const satBtn = document.getElementById("btn-map-sat");
+      if (streetsBtn) streetsBtn.classList.toggle("active", target === "streets");
+      if (satBtn) satBtn.classList.toggle("active", target === "sat");
+      syncStyleThumb({ instant: Boolean(opts.instant) });
+
+      if (!opts.force && target === currentMapMode) return;
+      currentMapMode = target;
+      const mySeq = ++mapModeSeq;
+      clearPendingSatTimers();
+
+      const durationMs = opts.instant ? 0 : getMapTransitionMs();
+      if (!map.isStyleLoaded()) return;
+
+      if (target === "sat") {
+        const layerExisted = Boolean(map.getLayer("pp-sat-layer"));
+        ensureSatLayer(durationMs, opts.instant ? 1 : 0);
+        map.setLayoutProperty("pp-sat-layer", "visibility", "visible");
+
+        const fadeIn = () => {
+          if (mySeq !== mapModeSeq || currentMapMode !== "sat" || !map.getLayer("pp-sat-layer")) return;
+          clearPendingSatTimers();
+          map.setPaintProperty("pp-sat-layer", "raster-opacity-transition", { duration: durationMs, delay: 0 });
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (mySeq !== mapModeSeq || currentMapMode !== "sat" || !map.getLayer("pp-sat-layer")) return;
+              map.setPaintProperty("pp-sat-layer", "raster-opacity", 1);
+            });
+          });
+        };
+
+        if (opts.instant) {
+          map.setPaintProperty("pp-sat-layer", "raster-opacity", 1);
+          return;
+        }
+
+        // Wait until first imagery tiles are loaded on cold switch so there is no blank flash
+        if (!layerExisted && !map.isSourceLoaded("pp-sat-src")) {
+          satWaitHandler = (e) => {
+            if (e.sourceId === "pp-sat-src" && e.isSourceLoaded) fadeIn();
+          };
+          map.on("sourcedata", satWaitHandler);
+          satReadyTimer = setTimeout(fadeIn, 900);
+        } else {
+          fadeIn();
+        }
+      } else {
+        if (!map.getLayer("pp-sat-layer")) return;
+        map.setPaintProperty("pp-sat-layer", "raster-opacity-transition", { duration: durationMs, delay: 0 });
+        map.setPaintProperty("pp-sat-layer", "raster-opacity", 0);
+        if (durationMs === 0) {
+          map.setLayoutProperty("pp-sat-layer", "visibility", "none");
+        } else {
+          satHideTimer = setTimeout(() => {
+            if (mySeq === mapModeSeq && currentMapMode === "streets" && map.getLayer("pp-sat-layer")) {
+              map.setLayoutProperty("pp-sat-layer", "visibility", "none");
+            }
+          }, durationMs + 60);
+        }
+      }
+    }
+
+    document.getElementById("btn-map-streets").onclick = () => setMapMode("streets");
+    document.getElementById("btn-map-sat").onclick = () => setMapMode("sat");
+
+    function syncStyleThumb(opts = {}) {
+      const wrap = document.getElementById("map-style-switch");
+      const thumb = document.getElementById("map-style-thumb");
+      if (!wrap || !thumb) return;
+      const activeBtn = wrap.querySelector(".style-tab.active");
+      if (!activeBtn) return;
+      if (opts.instant) wrap.classList.remove("thumb-ready");
+      thumb.style.width = `${activeBtn.offsetWidth}px`;
+      thumb.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+      if (opts.instant) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => wrap.classList.add("thumb-ready"));
+        });
+      }
+    }
+    syncStyleThumb({ instant: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => syncStyleThumb({ instant: true }));
+    }
+    window.addEventListener("resize", () => syncStyleThumb({ instant: true }));
+    map.on("style.load", () => {
+      if (currentRouteGeo) drawRouteLayer(currentRouteGeo);
+      if (currentMapMode === "sat") {
+        setMapMode("sat", { force: true, instant: true });
+      }
+    });
 
     function drawRouteLayer(geojson) {
       currentRouteGeo = geojson;
@@ -2154,9 +2509,7 @@
     async function initUserAndMap() {
       const savedStyle = localStorage.getItem("partpulse_pref_map_style");
       if (savedStyle === "sat") {
-        document.getElementById("btn-map-sat").classList.add("active");
-        document.getElementById("btn-map-streets").classList.remove("active");
-        map.setStyle(STYLES.sat);
+        setMapMode("sat", { force: true, instant: true });
       }
       const uid = localStorage.getItem("partpulse_user_id");
       if (uid) {
