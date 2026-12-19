@@ -610,8 +610,12 @@
       letter-spacing: 0.02em; user-select: none;
     }
 
-    /* Premium SaaS Account Dropdown Menu */
+    /* Premium SaaS Account Dropdown Menu — Portaled fixed overlay, universally supported */
     .avatar-dropdown {
+      position: fixed;
+      top: 0;
+      left: 0;
+      margin: 0;
       width: min(288px, calc(100vw - 24px));
       max-height: calc(100dvh - 80px);
       overflow-y: auto;
@@ -623,75 +627,29 @@
       -webkit-backdrop-filter: blur(18px) saturate(160%);
       box-shadow: 0 18px 44px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.06);
       color: var(--text);
-      z-index: 70;
-    }
-    .avatar-dropdown[popover] {
-      margin: 0;
-      border: 1px solid var(--border);
-    }
-    @supports (position-area: block-end) {
-      .avatar-dropdown[popover] {
-        position-area: block-end span-inline-start;
-        inset: auto;
-        margin-top: 8px;
-        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-      }
-    }
-    @supports not (position-area: block-end) {
-      .avatar-dropdown[popover] {
-        position: fixed;
-        inset: auto;
-        margin: 0;
-      }
-    }
-    .avatar-dropdown:not([popover]) {
-      position: fixed;
-      inset: auto;
-      margin: 0;
+      z-index: 1000;
       display: none;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      transform-origin: top right;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .avatar-dropdown:not([popover])[data-open="true"] {
+    .avatar-dropdown.is-mounted {
       display: block;
     }
-    @media (prefers-reduced-motion: no-preference) {
-      .avatar-dropdown[popover] {
-        opacity: 0;
-        translate: 0 -6px;
-        scale: 0.97;
-        transform-origin: top right;
-        transition: opacity, translate, scale, display, overlay;
-        transition-duration: 0.16s;
-        transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-        transition-behavior: allow-discrete;
-      }
-      .avatar-dropdown[popover]:popover-open {
-        opacity: 1;
-        translate: 0 0;
-        scale: 1;
-        transition-duration: 0.18s;
-      }
-      @starting-style {
-        .avatar-dropdown[popover]:popover-open {
-          opacity: 0;
-          translate: 0 -6px;
-          scale: 0.97;
-        }
-      }
-      .avatar-dropdown:not([popover])[data-open="true"] {
-        animation: pp-menu-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      .avatar-dropdown:not([popover])[data-closing="true"] {
-        display: block;
-        animation: pp-menu-out 0.13s ease-in forwards;
-      }
+    .avatar-dropdown.is-open {
+      display: block;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
     }
-    @keyframes pp-menu-in {
-      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @keyframes pp-menu-out {
-      from { opacity: 1; transform: translateY(0) scale(1); }
-      to { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    @media (prefers-reduced-motion: reduce) {
+      .avatar-dropdown {
+        transition: none !important;
+      }
     }
 
     .ad-head {
@@ -974,11 +932,10 @@
             aria-haspopup="menu"
             aria-expanded="false"
             aria-controls="avatar-dropdown"
-            popovertarget="avatar-dropdown"
           >
             <span id="profile-avatar" class="avatar-inner">P</span>
           </button>
-          <div id="avatar-dropdown" class="avatar-dropdown" popover="auto">
+          <div id="avatar-dropdown" class="avatar-dropdown">
             <div class="ad-head">
               <div id="ad-head-avatar" class="ad-head-avatar">P</div>
               <div class="ad-head-meta">
@@ -987,7 +944,7 @@
                 <div id="profile-role-badge" class="ad-role-badge hidden"></div>
               </div>
             </div>
-            <div id="avatar-menu-list" class="ad-menu-list" focusgroup="menu nomemory" aria-labelledby="btn-avatar-menu">
+            <div id="avatar-menu-list" class="ad-menu-list" aria-labelledby="btn-avatar-menu">
               <button type="button" id="menu-item-profile" class="ad-item">
                 <span class="ad-icon" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -1433,26 +1390,18 @@
       }
     }
 
-    const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
-    const supportsAnchorPos = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("position-area: block-end");
     let avatarBtn = null;
     let avatarDrop = null;
     let avatarMenuList = null;
-    let menuEnterOnOpen = false;
-    let menuPointerDown = false;
-    let fallbackCloseTimer = null;
+    let avatarMenuOpen = false;
+    let closeHideTimer = null;
 
     function isAvatarMenuOpen() {
-      if (!avatarDrop) return false;
-      if (supportsPopover) {
-        try { return avatarDrop.matches(":popover-open"); } catch { return false; }
-      }
-      return avatarDrop.getAttribute("data-open") === "true";
+      return avatarMenuOpen;
     }
 
     function positionAvatarDropdown() {
       if (!avatarBtn || !avatarDrop) return;
-      if (supportsPopover && supportsAnchorPos) return;
       const btnRect = avatarBtn.getBoundingClientRect();
       const pad = 12;
       const gap = 8;
@@ -1466,7 +1415,7 @@
       const rect = avatarDrop.getBoundingClientRect();
       const dropHeight = rect.height || Math.min(360, vh - pad * 2);
 
-      // Default: right-aligned below trigger, flip above if bottom overflows
+      // Right-aligned directly below avatar, flipping above if bottom overflows
       let left = btnRect.right - dropWidth;
       let top = btnRect.bottom + gap;
       if (top + dropHeight > vh - pad && btnRect.top - gap - dropHeight >= pad) {
@@ -1487,37 +1436,36 @@
     }
 
     function closeAvatarMenu({ restoreFocus = false } = {}) {
-      if (!avatarDrop || !avatarBtn) return;
-      if (!isAvatarMenuOpen()) return;
-      if (supportsPopover) {
-        try { avatarDrop.hidePopover(); } catch {}
+      if (!avatarDrop || !avatarBtn || !avatarMenuOpen) return;
+      avatarMenuOpen = false;
+      avatarBtn.setAttribute("aria-expanded", "false");
+      avatarDrop.setAttribute("data-open", "false");
+      avatarDrop.classList.remove("is-open");
+      clearTimeout(closeHideTimer);
+      const reduce = document.body.classList.contains("pp-reduced-motion") ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) {
+        avatarDrop.classList.remove("is-mounted");
       } else {
-        avatarBtn.setAttribute("aria-expanded", "false");
-        clearTimeout(fallbackCloseTimer);
-        const reduce = document.body.classList.contains("pp-reduced-motion") ||
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reduce) {
-          avatarDrop.removeAttribute("data-open");
-          avatarDrop.removeAttribute("data-closing");
-        } else {
-          avatarDrop.setAttribute("data-closing", "true");
-          fallbackCloseTimer = setTimeout(() => {
-            avatarDrop.removeAttribute("data-open");
-            avatarDrop.removeAttribute("data-closing");
-          }, 130);
-        }
+        closeHideTimer = setTimeout(() => {
+          if (!avatarMenuOpen) avatarDrop.classList.remove("is-mounted");
+        }, 170);
       }
       if (restoreFocus) avatarBtn.focus({ preventScroll: true });
     }
 
-    function openAvatarMenuFallback({ enterFocus = false } = {}) {
+    function openAvatarMenu({ enterFocus = false } = {}) {
       if (!avatarDrop || !avatarBtn) return;
-      clearTimeout(fallbackCloseTimer);
-      avatarDrop.removeAttribute("data-closing");
+      clearTimeout(closeHideTimer);
+      avatarMenuOpen = true;
+      avatarDrop.classList.add("is-mounted");
       avatarDrop.setAttribute("data-open", "true");
       avatarBtn.setAttribute("aria-expanded", "true");
+      positionAvatarDropdown();
       requestAnimationFrame(() => {
+        if (!avatarMenuOpen) return;
         positionAvatarDropdown();
+        avatarDrop.classList.add("is-open");
         if (enterFocus) {
           const items = getMenuItems();
           if (items.length) items[0].focus({ preventScroll: true });
@@ -1698,62 +1646,41 @@
       avatarMenuList = document.getElementById("avatar-menu-list");
       if (!avatarBtn || !avatarDrop || !avatarMenuList) return;
 
+      // Portal dropdown directly to document.body so no parent overflow/z-index/stacking context can clip or hide it
+      if (avatarDrop.parentElement !== document.body) {
+        document.body.appendChild(avatarDrop);
+      }
+
       // Render immediately from cached metadata while /api/users/{id} refreshes
       updateProfileUI(null);
       applySavedPreferences();
 
-      if (!supportsPopover) {
-        avatarDrop.removeAttribute("popover");
-        avatarBtn.removeAttribute("popovertarget");
-        avatarBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (isAvatarMenuOpen()) {
-            closeAvatarMenu();
-          } else {
-            openAvatarMenuFallback({ enterFocus: e.detail === 0 });
-          }
-        });
-        document.addEventListener("click", (e) => {
-          if (!isAvatarMenuOpen()) return;
-          if (!avatarDrop.contains(e.target) && !avatarBtn.contains(e.target)) {
-            closeAvatarMenu();
-          }
-        });
-        document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && isAvatarMenuOpen()) {
-            e.preventDefault();
-            closeAvatarMenu({ restoreFocus: true });
-          }
-        });
-      } else {
-        avatarBtn.addEventListener("pointerdown", () => { menuPointerDown = true; });
-        avatarDrop.addEventListener("toggle", (e) => {
-          const opening = e.newState === "open";
-          avatarBtn.setAttribute("aria-expanded", opening ? "true" : "false");
-          if (opening) {
-            positionAvatarDropdown();
-            const shouldEnter = menuEnterOnOpen || !menuPointerDown;
-            menuEnterOnOpen = false;
-            menuPointerDown = false;
-            if (shouldEnter) {
-              requestAnimationFrame(() => {
-                const items = getMenuItems();
-                if (items.length) items[0].focus({ preventScroll: true });
-              });
-            } else {
-              avatarBtn.focus({ preventScroll: true });
-            }
-          } else {
-            menuPointerDown = false;
-            menuEnterOnOpen = false;
-          }
-        });
-        document.addEventListener("focusin", (e) => {
-          if (isAvatarMenuOpen() && !avatarDrop.contains(e.target) && !avatarBtn.contains(e.target)) {
-            closeAvatarMenu();
-          }
-        });
-      }
+      // Single deterministic click toggle (works identically on localhost, Render, desktop, tablet, and mobile)
+      avatarBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isAvatarMenuOpen()) {
+          closeAvatarMenu();
+        } else {
+          openAvatarMenu({ enterFocus: e.detail === 0 });
+        }
+      });
+
+      // Close on outside click (without closing when interacting inside the dropdown)
+      document.addEventListener("click", (e) => {
+        if (!isAvatarMenuOpen()) return;
+        if (!avatarDrop.contains(e.target) && !avatarBtn.contains(e.target)) {
+          closeAvatarMenu();
+        }
+      });
+
+      // Close on Escape and restore focus to avatar trigger
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && isAvatarMenuOpen()) {
+          e.preventDefault();
+          closeAvatarMenu({ restoreFocus: true });
+        }
+      });
 
       // Keyboard open via ArrowDown on trigger button
       avatarBtn.addEventListener("keydown", (e) => {
@@ -1762,41 +1689,41 @@
           if (isAvatarMenuOpen()) {
             const items = getMenuItems();
             if (items.length) items[0].focus({ preventScroll: true });
-          } else if (supportsPopover) {
-            menuEnterOnOpen = true;
-            avatarBtn.click();
           } else {
-            openAvatarMenuFallback({ enterFocus: true });
+            openAvatarMenu({ enterFocus: true });
           }
         }
       });
 
-      // Accessible focusgroup fallback for browsers without native focusgroup
-      if (!("focusGroup" in HTMLElement.prototype)) {
-        avatarMenuList.setAttribute("role", "menu");
-        avatarMenuList.querySelectorAll("button.ad-item, a.ad-item").forEach(el => {
-          el.setAttribute("role", "menuitem");
-        });
-        avatarMenuList.addEventListener("keydown", (e) => {
-          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-          const items = getMenuItems();
-          if (!items.length) return;
-          const idx = items.indexOf(document.activeElement);
-          let next = 0;
-          if (e.key === "Home") next = 0;
-          else if (e.key === "End") next = items.length - 1;
-          else if (e.key === "ArrowDown") next = (idx + 1 + items.length) % items.length;
-          else if (e.key === "ArrowUp") next = (idx - 1 + items.length) % items.length;
-          e.preventDefault();
-          e.stopPropagation();
-          items[next].focus({ preventScroll: true });
-        });
-      }
+      // Accessible menu keyboard navigation across all browsers
+      avatarMenuList.setAttribute("role", "menu");
+      avatarMenuList.querySelectorAll("button.ad-item, a.ad-item").forEach(el => {
+        el.setAttribute("role", "menuitem");
+      });
+      avatarMenuList.addEventListener("keydown", (e) => {
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+        const items = getMenuItems();
+        if (!items.length) return;
+        const idx = items.indexOf(document.activeElement);
+        let next = 0;
+        if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = items.length - 1;
+        else if (e.key === "ArrowDown") next = (idx + 1 + items.length) % items.length;
+        else if (e.key === "ArrowUp") next = (idx - 1 + items.length) % items.length;
+        e.preventDefault();
+        e.stopPropagation();
+        items[next].focus({ preventScroll: true });
+      });
 
-      // Keep dropdown within viewport on resize/orientation change
+      // Keep dropdown within viewport on resize/orientation/scroll change
       window.addEventListener("resize", () => {
         if (isAvatarMenuOpen()) positionAvatarDropdown();
       });
+      window.addEventListener("scroll", (e) => {
+        if (!isAvatarMenuOpen()) return;
+        if (e.target === avatarDrop || avatarDrop.contains(e.target)) return;
+        positionAvatarDropdown();
+      }, true);
 
       // Keep Tab leaving the menu cleanly closing it
       avatarDrop.addEventListener("keydown", (e) => {

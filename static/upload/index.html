@@ -47,37 +47,146 @@
 
     .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-    /* Top Header */
+    /* Top Navigation Bar */
     .topbar {
-      position: sticky; top: 0; z-index: 30;
+      position: sticky;
+      top: 0;
+      z-index: 30;
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
     .topbar-inner {
-      max-width: 1180px; margin: 0 auto;
+      max-width: 1200px;
+      margin: 0 auto;
       padding: 12px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: inherit;
+      min-width: 0;
+      flex-shrink: 0;
+      transition: opacity 150ms ease;
+    }
+    .brand:hover { opacity: 0.9; }
+    .brand:focus-visible {
+      outline: 2px solid #0f172a;
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
     .brand-icon {
-      width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
-      background: var(--black); color: #34d399;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 600; font-size: 14px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      background: #0f172a;
+      color: #34d399;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(15, 23, 42, 0.12);
     }
-    .nav { display: flex; align-items: center; gap: 4px; }
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .brand-name {
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+    .brand-sub {
+      font-size: 11.5px;
+      font-weight: 400;
+      line-height: 1.25;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .nav a {
-      display: inline-flex; align-items: center; height: 34px;
-      text-decoration: none; font-size: 13px; font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #0f172a;
+      text-decoration: none;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
       letter-spacing: -0.01em;
-      color: #52525b; padding: 0 12px; border-radius: 8px;
-      transition: background-color 150ms ease, color 150ms ease;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 100ms ease;
     }
-    .nav a:hover { background: var(--subtle); color: var(--text); }
-    .nav a.active { background: var(--black); color: #ffffff; }
+    .nav a svg {
+      color: #475569;
+      flex-shrink: 0;
+      transition: color 160ms ease;
+    }
+    .nav a:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
+    }
+    .nav a:hover svg { color: #0f172a; }
+    .nav a:active {
+      background: #f1f5f9;
+      transform: scale(0.985);
+    }
+    .nav a:focus-visible {
+      outline: 2px solid #0f172a;
+      outline-offset: 2px;
+    }
+    .nav a.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+      padding: 0 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+    .nav a.active svg { color: #ffffff; }
+    .nav a.active:hover {
+      background: #1e293b;
+      border-color: #1e293b;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .nav a.active:hover svg { color: #ffffff; }
+    .nav a.active:active {
+      background: #020617;
+      transform: scale(0.985);
+    }
 
     /* Main Container */
     .wrap { max-width: 820px; margin: 0 auto; padding: 36px 20px 64px; }
@@ -757,7 +866,24 @@
     .m-input:focus { outline: none; border-color: var(--black); box-shadow: 0 0 0 3px var(--ring); }
     #picker-map { height: 210px; width: 100%; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
 
+    @media (max-width: 780px) {
+      .topbar-inner {
+        padding: 12px 16px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .nav {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .brand-sub { white-space: normal; }
+    }
+
     @media (max-width: 640px) {
+      .nav a { height: 34px; padding: 0 10px; font-size: 12px; }
+      .nav a.active { padding: 0 12px; }
       .wrap { padding: 24px 14px 48px; }
       .page-title h1 { font-size: 21px; }
       .card-head { padding: 16px 18px; }
@@ -777,15 +903,24 @@
     <div class="topbar-inner">
       <a href="/" class="brand">
         <div class="brand-icon">P</div>
-        <div>
-          <div style="font-weight:700;font-size:15px;">PartPulse</div>
-          <div style="font-size:11px;color:#64748b;">Nagpur MIDC Spare Network &amp; Live Routing</div>
+        <div class="brand-meta">
+          <div class="brand-name">PartPulse</div>
+          <div class="brand-sub">Nagpur MIDC Spare Network &amp; Live Routing</div>
         </div>
       </a>
-      <nav class="nav">
-        <a href="/">Find Nearest Spare</a>
-        <a href="/upload" class="active">Upload Messy Stock</a>
-        <a href="/profile">Account</a>
+      <nav class="nav" aria-label="Primary navigation">
+        <a href="/">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Find Nearest Spare</span>
+        </a>
+        <a href="/upload" class="active" aria-current="page">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Upload Messy Stock</span>
+        </a>
+        <a href="/profile">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20a6 6 0 0 0-12 0"/><circle cx="12" cy="10" r="4"/><circle cx="12" cy="12" r="10"/></svg>
+          <span>Account</span>
+        </a>
       </nav>
     </div>
   </header>
